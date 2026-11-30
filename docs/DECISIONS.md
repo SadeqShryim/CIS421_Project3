@@ -46,3 +46,12 @@ FILL is a weak entity owned by TRADE_ORDER, but in the ER model only an entity t
 
 **D-15. Diagram set.**
 `diagrams/er_chen` is the complete Chen diagram (every attribute). `diagrams/er_overview` shows entities and relationships only, for slides. `diagrams/relational_schema` shows every relation with PKs underlined and FK arrows to the referenced PK.
+
+**D-16. POSITION is a current-holdings snapshot, not a sum of fills.**
+TRADE_ORDER and FILL hold only the recent order history (November 2026). Positions also include shares acquired earlier or transferred in (for example account 1015 holds QQQ but has never placed an order). Positions are consistent with the recorded history in direction (every SELL is covered by a holding, every account that bought a new security holds it), but `Qty` is not required to equal the sum of fills.
+
+**D-17. The stock split (query 14) adjusts everything that is quoted per share.**
+The specification lists Qty x 2, AvgCost / 2 and open limit prices / 2. Two further updates run in the same transaction so the database stays consistent: open MSFT orders also get Qty x 2 (so an order still covers the same dollar amount), and MSFT price history is split-adjusted (OHLC / 2, Volume x 2), as market data vendors do. Without the price adjustment `v_portfolio_value` would double every MSFT holder's market value. Market value before and after agrees to within half-cent rounding, because prices are stored with two decimals. Fills and dividends are historical cash events and are not changed. The split example uses MSFT because it has no listed options in the data (adjusting option contracts is out of scope).
+
+**D-18. Live demo is read-only.**
+The 3 demo queries are Q3 (portfolio value view), Q7 (ETF look-through) and Q8 (division). The demo account therefore has SELECT only, on exactly the tables and views those queries read, and only the CustID/FirstName/LastName columns of `customer` (column-level privilege). Run `bash scripts/reset_db.sh` before presenting so the live output matches the report (queries 14 and 15 change data).

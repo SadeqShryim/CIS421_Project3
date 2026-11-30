@@ -14,6 +14,7 @@
 # Idempotent: every run starts from an empty volume.
 # Usage:  bash scripts/run_all.sh            (from Git Bash, macOS, Linux)
 #         KEEP_DB=1 bash scripts/run_all.sh  (skip the volume reset)
+#         LOAD_ONLY=1 bash scripts/run_all.sh (rebuild + load only; see reset_db.sh)
 # Exit code is non-zero if any step, test, or golden comparison fails.
 # =====================================================================
 set -euo pipefail
@@ -43,6 +44,10 @@ mysql_as() {
   local who="$1"; shift
   case "$who" in
     root)    mysql_root "$@"; return ;;
+    root_tcp)
+      # root with the correct password but over TCP: must be refused,
+      # because the only root account is 'root'@'localhost'.
+      dc exec -T db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -h 127.0.0.1 -uroot "$@"' sh "$@"; return ;;
     admin)   local var=ADMIN_PASSWORD ;;
     app)     local var=APP_PASSWORD ;;
     analyst) local var=ANALYST_PASSWORD ;;
@@ -106,6 +111,11 @@ else
   echo "(sql/03_data.sql missing or empty: skipped)"
 fi
 
+if [[ "${LOAD_ONLY:-0}" == "1" ]]; then
+  step "LOAD_ONLY=1: database rebuilt and loaded; skipping queries and tests"
+  exit 0
+fi
+
 # ---------------------------------------------------------------------
 # Split a file on lines that start with '-- @@'. Everything before the
 # first marker is the preamble and is prepended to every section.
@@ -148,7 +158,10 @@ fi
 
 # ---------------------------------------------------------------------
 # Expectation harness shared by 05 and 06. Each section header is
-#   -- @@ID expect=<OK|errno> [user=<root|admin|app|analyst|demo>]
+#   -- @@ID expect=<OK|EMPTY|errno> [user=<root|root_tcp|admin|app|analyst|demo>]
+#   OK    : runs without error (output kept as evidence)
+#   EMPTY : runs without error and returns no rows (verification query)
+#   errno : fails with exactly that MySQL error number
 # The section runs inside START TRANSACTION ... ROLLBACK, so a test that
 # unexpectedly succeeds leaves no trace.
 run_expect_file() {
@@ -167,6 +180,10 @@ run_expect_file() {
     local verdict
     if [[ "$expect" == "OK" ]]; then
       [[ $rc -eq 0 ]] && verdict=PASS || verdict=FAIL
+    elif [[ "$expect" == "EMPTY" ]]; then
+      # Verification query: must run without error and return no rows.
+      [[ $rc -eq 0 && -z "$(printf '%s' "$got" | tr -d '[:space:]')" ]] && verdict=PASS || verdict=FAIL
+      [[ "$verdict" == PASS ]] && got="(no rows: constraint holds)"
     else
       if [[ $rc -ne 0 ]] && grep -q "^ERROR ${expect} " <<<"$got"; then verdict=PASS; else verdict=FAIL; fi
     fi
