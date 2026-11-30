@@ -648,22 +648,27 @@ def build() -> Report:
         R.heading(f"{q['id']}. {q['question']}", 2)
         p = R.para(f"**Concept:** {q['concept']}")
         keep_with_next(p)
-        pending_label = None
+        # The client echoes each comment line as its own block. Skip the
+        # preamble (before the @@ marker) and the question/concept header
+        # (before the first real statement); later comments become captions.
+        in_section = seen_stmt = False
+        label: list[str] = []
         for stmt, out in verbose_blocks(q["id"]):
             body = "\n".join(ln for ln in stmt.split("\n") if not ln.strip().startswith("--")).strip()
             comments = [ln.strip()[2:].strip() for ln in stmt.split("\n") if ln.strip().startswith("--")]
             if not body:
-                lab = [c for c in comments if c and not re.match(r"^(@@Q\d+|Q\d+\.|Concept:)", c)]
-                # comment lines after the header that are not the question/concept continuation
-                if lab and not any(c.startswith(("Q", "Concept")) for c in comments[:1]):
-                    pending_label = " ".join(lab)
+                if any(c.startswith(f"@@{q['id']}") for c in comments):
+                    in_section = True
+                elif in_section and seen_stmt:
+                    label += [c for c in comments if c]
                 continue
-            if re.match(r"^(SET @as_of|USE )", body):
+            if not in_section:
                 continue
-            if pending_label:
-                lp = R.para(pending_label, italic=True, size=10)
+            seen_stmt = True
+            if label:
+                lp = R.para(" ".join(label), italic=True, size=10)
                 keep_with_next(lp)
-                pending_label = None
+                label = []
             R.code(body)
             tables = split_ascii_blocks(out)
             for blk in tables:

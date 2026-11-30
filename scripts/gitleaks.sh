@@ -11,7 +11,7 @@ IMAGE=zricethezav/gitleaks:v8.30.1
 
 case "${1:-staged}" in
   staged)
-    git diff --cached --no-color | docker run -i --rm "$IMAGE" stdin --no-banner --redact
+    git diff --cached --no-color --no-textconv | docker run -i --rm "$IMAGE" stdin --no-banner --redact
     ;;
   history)
     common="$(cd "$(git rev-parse --git-common-dir)/.." && pwd -W 2>/dev/null || cd "$(git rev-parse --git-common-dir)/.." && pwd)"
