@@ -1,0 +1,333 @@
+=== T01  user=root  expect=1452  ->  PASS
+    # OWNS: every account must belong to an existing customer.
+    # Customer 999 does not exist.
+    ERROR 1452 (23000) at line 32: Cannot add or update a child row: a foreign key constraint fails (`brokerage`.`account`, CONSTRAINT `fk_account_owner` FOREIGN KEY (`CustID`) REFERENCES `customer` (`CustID`) ON DELETE RESTRICT ON UPDATE CASCADE)
+
+=== T02  user=root  expect=1452  ->  PASS
+    # POSITION: a holding must refer to a listed security. 'ZZZZ' is not one.
+    ERROR 1452 (23000) at line 31: Cannot add or update a child row: a foreign key constraint fails (`brokerage`.`position`, CONSTRAINT `fk_position_security` FOREIGN KEY (`Ticker`) REFERENCES `security` (`Ticker`) ON DELETE RESTRICT ON UPDATE CASCADE)
+
+=== T03  user=root  expect=1452  ->  PASS
+    # TRADE_ORDER (ternary): the exchange participant must exist.
+    # 'XLON' is not in the exchange table.
+    ERROR 1452 (23000) at line 32: Cannot add or update a child row: a foreign key constraint fails (`brokerage`.`trade_order`, CONSTRAINT `fk_order_exchange` FOREIGN KEY (`ExchCode`) REFERENCES `exchange` (`ExchCode`) ON DELETE RESTRICT ON UPDATE CASCADE)
+
+=== T04  user=root  expect=1452  ->  PASS
+    # UNDERLYING: an option's underlying must be a STOCK. SPY is an ETF, so the
+    # FK to stock(Ticker) rejects it even though SPY is a valid security.
+    ERROR 1452 (23000) at line 34: Cannot add or update a child row: a foreign key constraint fails (`brokerage`.`option_contract`, CONSTRAINT `fk_option_underlying` FOREIGN KEY (`UnderlyingTicker`) REFERENCES `stock` (`Ticker`) ON DELETE RESTRICT ON UPDATE CASCADE)
+
+=== T05  user=root  expect=1452  ->  PASS
+    # Disjoint specialization: account 1001 is a CASH account, so it cannot also
+    # get a margin_account row. The composite FK (AcctNo, AcctType='MARGIN') fails.
+    ERROR 1452 (23000) at line 32: Cannot add or update a child row: a foreign key constraint fails (`brokerage`.`margin_account`, CONSTRAINT `fk_margin_isa_account` FOREIGN KEY (`AcctNo`, `AcctType`) REFERENCES `account` (`AcctNo`, `AcctType`) ON DELETE CASCADE ON UPDATE RESTRICT)
+
+=== T06  user=root  expect=1452  ->  PASS
+    # Disjoint specialization for SECURITY: SPY is an ETF, so it cannot also be a STOCK.
+    ERROR 1452 (23000) at line 31: Cannot add or update a child row: a foreign key constraint fails (`brokerage`.`stock`, CONSTRAINT `fk_stock_isa_security` FOREIGN KEY (`Ticker`, `SecType`) REFERENCES `security` (`Ticker`, `SecType`) ON DELETE CASCADE ON UPDATE RESTRICT)
+
+=== T07  user=root  expect=1452  ->  PASS
+    # FILL is a weak entity: its owner order must exist. Order 999 does not.
+    # (The fill trigger finds no order and lets the FK report the error.)
+    ERROR 1452 (23000) at line 32: Cannot add or update a child row: a foreign key constraint fails (`brokerage`.`fill`, CONSTRAINT `fk_fill_order` FOREIGN KEY (`OrderID`) REFERENCES `trade_order` (`OrderID`) ON DELETE RESTRICT ON UPDATE CASCADE)
+
+=== T08  user=root  expect=1452  ->  PASS
+    # WATCHLIST: the customer must exist.
+    ERROR 1452 (23000) at line 31: Cannot add or update a child row: a foreign key constraint fails (`brokerage`.`watchlist`, CONSTRAINT `fk_watch_customer` FOREIGN KEY (`CustID`) REFERENCES `customer` (`CustID`) ON DELETE CASCADE ON UPDATE CASCADE)
+
+=== T09  user=root  expect=1452  ->  PASS
+    # DIVIDEND is a weak entity of STOCK, not of SECURITY: QQQ is an ETF.
+    ERROR 1452 (23000) at line 31: Cannot add or update a child row: a foreign key constraint fails (`brokerage`.`dividend`, CONSTRAINT `fk_dividend_stock` FOREIGN KEY (`Ticker`) REFERENCES `stock` (`Ticker`) ON DELETE CASCADE ON UPDATE CASCADE)
+
+=== T10  user=root  expect=1452  ->  PASS
+    # HOLDS: the holder must be an ETF. AAPL is a stock and cannot hold MSFT.
+    ERROR 1452 (23000) at line 31: Cannot add or update a child row: a foreign key constraint fails (`brokerage`.`etf_holding`, CONSTRAINT `fk_holding_etf` FOREIGN KEY (`EtfTicker`) REFERENCES `etf` (`Ticker`) ON DELETE CASCADE ON UPDATE CASCADE)
+
+=== T11  user=root  expect=1451  ->  PASS
+    # An account with orders and positions cannot be deleted (financial history).
+    ERROR 1451 (23000) at line 31: Cannot delete or update a parent row: a foreign key constraint fails (`brokerage`.`trade_order`, CONSTRAINT `fk_order_account` FOREIGN KEY (`AcctNo`) REFERENCES `account` (`AcctNo`) ON DELETE RESTRICT ON UPDATE CASCADE)
+
+=== T12  user=root  expect=1451  ->  PASS
+    # A security with price history cannot be deleted (DAILY_PRICE is RESTRICT).
+    # Real securities also have orders, which would be reported first, so a
+    # temporary security with one price row isolates the daily_price FK.
+    ERROR 1451 (23000) at line 36: Cannot delete or update a parent row: a foreign key constraint fails (`brokerage`.`daily_price`, CONSTRAINT `fk_price_security` FOREIGN KEY (`Ticker`) REFERENCES `security` (`Ticker`) ON DELETE RESTRICT ON UPDATE CASCADE)
+
+=== T13  user=root  expect=1451  ->  PASS
+    # An order with executions cannot be deleted: fills are an audit record.
+    ERROR 1451 (23000) at line 31: Cannot delete or update a parent row: a foreign key constraint fails (`brokerage`.`fill`, CONSTRAINT `fk_fill_order` FOREIGN KEY (`OrderID`) REFERENCES `trade_order` (`OrderID`) ON DELETE RESTRICT ON UPDATE CASCADE)
+
+=== T14  user=root  expect=1451  ->  PASS
+    # A customer who owns accounts cannot be deleted (OWNS is RESTRICT).
+    ERROR 1451 (23000) at line 31: Cannot delete or update a parent row: a foreign key constraint fails (`brokerage`.`account`, CONSTRAINT `fk_account_owner` FOREIGN KEY (`CustID`) REFERENCES `customer` (`CustID`) ON DELETE RESTRICT ON UPDATE CASCADE)
+
+=== T15  user=root  expect=1451  ->  PASS
+    # An exchange that lists securities cannot be deleted (LISTED_ON is RESTRICT).
+    # A temporary exchange with one listing and no orders isolates that FK.
+    ERROR 1451 (23000) at line 35: Cannot delete or update a parent row: a foreign key constraint fails (`brokerage`.`security`, CONSTRAINT `fk_security_listed_on` FOREIGN KEY (`ExchCode`) REFERENCES `exchange` (`ExchCode`) ON DELETE RESTRICT ON UPDATE CASCADE)
+
+=== T16  user=root  expect=1451  ->  PASS
+    # A stock that is the underlying of an option cannot be removed (UNDERLYING
+    # is RESTRICT). AAPL is also held by ETFs, so those holdings are removed
+    # first inside the transaction to isolate the option_contract FK.
+    ERROR 1451 (23000) at line 34: Cannot delete or update a parent row: a foreign key constraint fails (`brokerage`.`option_contract`, CONSTRAINT `fk_option_underlying` FOREIGN KEY (`UnderlyingTicker`) REFERENCES `stock` (`Ticker`) ON DELETE RESTRICT ON UPDATE CASCADE)
+
+=== T17  user=root  expect=1451  ->  PASS
+    # A stock held by an ETF cannot silently disappear from the ETF's
+    # composition (stock side of HOLDS is RESTRICT). KO has no options,
+    # so this isolates the etf_holding FK.
+    ERROR 1451 (23000) at line 33: Cannot delete or update a parent row: a foreign key constraint fails (`brokerage`.`etf_holding`, CONSTRAINT `fk_holding_stock` FOREIGN KEY (`StockTicker`) REFERENCES `stock` (`Ticker`) ON DELETE RESTRICT ON UPDATE CASCADE)
+
+=== T18  user=root  expect=3819  ->  PASS
+    # A MARKET order executes at the market price, so it cannot carry a LimitPrice.
+    ERROR 3819 (HY000) at line 31: Check constraint 'ck_order_price' is violated.
+
+=== T19  user=root  expect=3819  ->  PASS
+    # A LIMIT order must state its limit price.
+    ERROR 3819 (HY000) at line 31: Check constraint 'ck_order_price' is violated.
+
+=== T20  user=root  expect=3819  ->  PASS
+    # Order quantity must be positive.
+    ERROR 3819 (HY000) at line 31: Check constraint 'ck_order_qty' is violated.
+
+=== T21  user=root  expect=3819  ->  PASS
+    # OrderStatus is restricted to OPEN, PARTIAL, FILLED, CANCELLED.
+    ERROR 3819 (HY000) at line 31: Check constraint 'ck_order_status' is violated.
+
+=== T22  user=root  expect=3819  ->  PASS
+    # Markets are closed on weekends: 2026-11-21 is a Saturday.
+    ERROR 3819 (HY000) at line 31: Check constraint 'ck_price_weekday' is violated.
+
+=== T23  user=root  expect=3819  ->  PASS
+    # The daily high cannot be below the close (2026-11-23 is a Monday).
+    ERROR 3819 (HY000) at line 31: Check constraint 'ck_price_high' is violated.
+
+=== T24  user=root  expect=3819  ->  PASS
+    # Customers must be at least 18 years old on their JoinDate.
+    ERROR 3819 (HY000) at line 31: Check constraint 'ck_customer_adult' is violated.
+
+=== T25  user=root  expect=3819  ->  PASS
+    # State must be a two-letter upper-case code ('mi' is rejected).
+    ERROR 3819 (HY000) at line 31: Check constraint 'ck_customer_state' is violated.
+
+=== T26  user=root  expect=3819  ->  PASS
+    # ZIP code must be exactly five digits.
+    ERROR 3819 (HY000) at line 31: Check constraint 'ck_customer_zip' is violated.
+
+=== T27  user=root  expect=3819  ->  PASS
+    # E-mail must look like an address (something@domain.tld).
+    ERROR 3819 (HY000) at line 31: Check constraint 'ck_customer_email' is violated.
+
+=== T28  user=root  expect=3819  ->  PASS
+    # Phone numbers use the NNN-NNN-NNNN format.
+    ERROR 3819 (HY000) at line 31: Check constraint 'ck_phone_format' is violated.
+
+=== T29  user=root  expect=3819  ->  PASS
+    # ETF expense ratio is a percent per year and must be below 5.
+    ERROR 3819 (HY000) at line 31: Check constraint 'ck_etf_expense' is violated.
+
+=== T30  user=root  expect=3819  ->  PASS
+    # Cash balance cannot be negative (margin borrowing is out of scope).
+    ERROR 3819 (HY000) at line 31: Check constraint 'ck_account_cash' is violated.
+
+=== T31  user=root  expect=3819  ->  PASS
+    # A position with zero shares is not a holding (no zero or short positions).
+    ERROR 3819 (HY000) at line 31: Check constraint 'ck_position_qty' is violated.
+
+=== T32  user=root  expect=3819  ->  PASS
+    # IRAType is ROTH or TRADITIONAL only.
+    ERROR 3819 (HY000) at line 31: Check constraint 'ck_ira_type' is violated.
+
+=== T33  user=root  expect=3819  ->  PASS
+    # AcctType (the defining attribute of the specialization) is CASH, MARGIN or IRA.
+    ERROR 3819 (HY000) at line 31: Check constraint 'ck_account_type' is violated.
+
+=== T34  user=root  expect=3819  ->  PASS
+    # Option strike price must be positive.
+    ERROR 3819 (HY000) at line 31: Check constraint 'ck_option_strike' is violated.
+
+=== T35  user=root  expect=3819  ->  PASS
+    # A dividend cannot be paid before its ex-dividend date.
+    ERROR 3819 (HY000) at line 31: Check constraint 'ck_dividend_dates' is violated.
+
+=== T36  user=root  expect=1048  ->  PASS
+    # LastName is a required component of the composite attribute Name.
+    ERROR 1048 (23000) at line 31: Column 'LastName' cannot be null
+
+=== T37  user=root  expect=1048  ->  PASS
+    # Every order records when it was placed.
+    ERROR 1048 (23000) at line 31: Column 'PlacedAt' cannot be null
+
+=== T38  user=root  expect=1048  ->  PASS
+    # LISTED_ON has total participation: a security must have an exchange.
+    ERROR 1048 (23000) at line 31: Column 'ExchCode' cannot be null
+
+=== T39  user=root  expect=1062  ->  PASS
+    # Entity integrity: CustID 1 already exists.
+    ERROR 1062 (23000) at line 31: Duplicate entry '1' for key 'customer.PRIMARY'
+
+=== T40  user=root  expect=1062  ->  PASS
+    # Weak entity key: (OrderID 22, FillNo 1) already exists. Order 22 still has
+    # unfilled quantity, so the overfill trigger passes and the PK is what fails.
+    ERROR 1062 (23000) at line 32: Duplicate entry '22-1' for key 'fill.PRIMARY'
+
+=== T41  user=root  expect=1062  ->  PASS
+    # Email is a candidate key (UNIQUE): it is already used by customer 1.
+    ERROR 1062 (23000) at line 31: Duplicate entry 'maya.patel@example.com' for key 'customer.uq_customer_email'
+
+=== T42  user=root  expect=1062  ->  PASS
+    # DAILY_PRICE partial key: one price row per security per trading day.
+    ERROR 1062 (23000) at line 31: Duplicate entry 'AAPL-2026-11-20' for key 'daily_price.PRIMARY'
+
+=== T43  user=root  expect=1062  ->  PASS
+    # POSITION key (AcctNo, Ticker): an account holds a security at most once.
+    ERROR 1062 (23000) at line 31: Duplicate entry '1001-AAPL' for key 'position.PRIMARY'
+
+=== T44  user=root  expect=1062  ->  PASS
+    # Candidate key of OPTION_CONTRACT: the same underlying, type, strike and
+    # expiration cannot be listed twice under a different ticker.
+    ERROR 1062 (23000) at line 34: Duplicate entry 'AAPL-CALL-250.00-2026-12-18' for key 'option_contract.uq_option_terms'
+
+=== T45  user=root  expect=3105  ->  PASS
+    # cash_account.AcctType is generated as the constant 'CASH'; it cannot be set.
+    ERROR 3105 (HY000) at line 33: The value specified for generated column 'AcctType' in table 'cash_account' is not allowed.
+
+=== T46  user=root  expect=1644  ->  PASS
+    # Overfill: order 22 is for 100 shares and 65 are already filled; another
+    # 40 would make 105.
+    ERROR 1644 (45000) at line 32: Fill rejected: total filled quantity would exceed order quantity
+
+=== T47  user=root  expect=1644  ->  PASS
+    # A fully filled order (order 1: 5 of 5) cannot receive another fill.
+    ERROR 1644 (45000) at line 31: Fill rejected: total filled quantity would exceed order quantity
+
+=== T48  user=root  expect=1644  ->  PASS
+    # An execution cannot happen before the order exists: order 22 was placed at
+    # 2026-11-20 13:45:00.
+    ERROR 1644 (45000) at line 32: Fill rejected: FilledAt is earlier than the order PlacedAt
+
+=== T49  user=root  expect=1644  ->  PASS
+    # The overfill rule also holds when a fill is corrected: raising fill 1 of
+    # order 22 from 40 to 90 gives 90 + 25 = 115 > 100.
+    ERROR 1644 (45000) at line 32: Fill rejected: total filled quantity would exceed order quantity
+
+=== V01  user=root  expect=EMPTY  ->  PASS
+    # Total specialization of ACCOUNT: every account appears in exactly one
+    # subclass table (D-02). Lists any account in zero or several subclasses.
+    (no rows: constraint holds)
+
+=== V02  user=root  expect=EMPTY  ->  PASS
+    # Total specialization of SECURITY: every security is exactly one of
+    # STOCK, ETF, OPTION_CONTRACT.
+    (no rows: constraint holds)
+
+=== V03  user=root  expect=EMPTY  ->  PASS
+    # ETF weights are percentages of one fund, so they cannot add up to more
+    # than 100 (a CHECK cannot compare rows).
+    (no rows: constraint holds)
+
+=== V04  user=root  expect=EMPTY  ->  PASS
+    # Every fill price lies inside that security's low/high range on the fill date.
+    (no rows: constraint holds)
+
+=== V05  user=root  expect=EMPTY  ->  PASS
+    # Every fill falls on a loaded trading day (so V04 really checked all fills).
+    (no rows: constraint holds)
+
+=== V06  user=root  expect=EMPTY  ->  PASS
+    # No order is overfilled.
+    (no rows: constraint holds)
+
+=== V07  user=root  expect=EMPTY  ->  PASS
+    # OrderStatus agrees with the fills: OPEN has none, PARTIAL is strictly
+    # between 0 and Qty, FILLED equals Qty.
+    (no rows: constraint holds)
+
+=== V08  user=root  expect=EMPTY  ->  PASS
+    # Option positions are whole contracts (fractional shares apply to stocks
+    # and ETFs only; not declarable because it depends on SecType in another table).
+    (no rows: constraint holds)
+
+=== V09  user=root  expect=EMPTY  ->  PASS
+    # An account cannot be opened before its owner joined (spans two tables).
+    (no rows: constraint holds)
+
+=== V10  user=root  expect=EMPTY  ->  PASS
+    # No order was placed after the account was closed or while frozen, and
+    # closed accounts hold no positions and no cash.
+    (no rows: constraint holds)
+
+=== R01  user=root  expect=OK  ->  PASS
+    # CASCADE on the multivalued attribute and on WATCHLIST: deleting customer 10
+    # (no accounts) also removes the customer's phone and watchlist rows.
+    +--------+--------+----------------+
+    | state  | phones | watchlist_rows |
+    +--------+--------+----------------+
+    | before |      1 |              3 |
+    +--------+--------+----------------+
+    +-------+--------+----------------+
+    | state | phones | watchlist_rows |
+    +-------+--------+----------------+
+    | after |      0 |              0 |
+    +-------+--------+----------------+
+
+=== R02  user=root  expect=OK  ->  PASS
+    # SET NULL on the recursive REFERS relationship. Every real referrer (1-4)
+    # owns accounts, so deleting one fails with 1451 (see T14); OWNS is RESTRICT
+    # and takes priority. To isolate SET NULL, a temporary referrer 60 with no
+    # accounts is made the referrer of customer 10, then deleted.
+    +--------+--------+------------+
+    | state  | CustID | ReferredBy |
+    +--------+--------+------------+
+    | before |     10 |         60 |
+    +--------+--------+------------+
+    +-------+--------+------------+
+    | state | CustID | ReferredBy |
+    +-------+--------+------------+
+    | after |     10 |       NULL |
+    +-------+--------+------------+
+
+=== R03  user=root  expect=OK  ->  PASS
+    # CASCADE from superclass to subclass: closed account 1013 has no orders and
+    # no positions, so it can be deleted, and its cash_account row goes with it.
+    +--------+--------------+-------------------+
+    | state  | account_rows | cash_account_rows |
+    +--------+--------------+-------------------+
+    | before |            1 |                 1 |
+    +--------+--------------+-------------------+
+    +-------+--------------+-------------------+
+    | state | account_rows | cash_account_rows |
+    +-------+--------------+-------------------+
+    | after |            0 |                 0 |
+    +-------+--------------+-------------------+
+
+=== R04  user=root  expect=OK  ->  PASS
+    # Two-level CASCADE: deleting a security cascades to its etf subclass row,
+    # which cascades to the ETF's etf_holding rows. Uses a temporary ETF 'TST'
+    # with no prices (a security with prices is protected, see T12).
+    +--------+----------+--------------+
+    | state  | etf_rows | holding_rows |
+    +--------+----------+--------------+
+    | before |        1 |            2 |
+    +--------+----------+--------------+
+    +-------+----------+--------------+
+    | state | etf_rows | holding_rows |
+    +-------+----------+--------------+
+    | after |        0 |            0 |
+    +-------+----------+--------------+
+
+=== R05  user=root  expect=OK  ->  PASS
+    # CASCADE on the weak entity DIVIDEND: deleting a stock subclass row removes
+    # its dividends. Uses a temporary stock 'TMPCO' with no prices or holdings.
+    +--------+---------------+
+    | state  | dividend_rows |
+    +--------+---------------+
+    | before |             2 |
+    +--------+---------------+
+    +-------+---------------+
+    | state | dividend_rows |
+    +-------+---------------+
+    | after |             0 |
+    +-------+---------------+
+
+SUMMARY: 64 passed, 0 failed
