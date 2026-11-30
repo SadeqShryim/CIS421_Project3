@@ -1,0 +1,19 @@
+# Secrets: never commit
+.env
+*.env.local
+
+# Local tooling
+.venv/
+__pycache__/
+*.pyc
+
+# Office lock / temp files
+~$*
+*.tmp
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Scratch output from scripts (results/ itself IS committed)
+results/_raw/
