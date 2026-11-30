@@ -183,7 +183,7 @@ class Report:
         s = self.doc.sections[-1]
         return (s.page_width - s.left_margin - s.right_margin) / 914400
 
-    def new_section(self, landscape: bool) -> None:
+    def new_section(self, landscape: bool, tight: bool = False) -> None:
         sec = self.doc.add_section(WD_SECTION.NEW_PAGE)
         w, h = Inches(8.5), Inches(11)
         if landscape:
@@ -193,7 +193,7 @@ class Report:
         else:
             sec.orientation = WD_ORIENT.PORTRAIT
             sec.page_width, sec.page_height = w, h
-            margin = Inches(1)
+            margin = Inches(0.6 if tight else 1)
         for side in ("left_margin", "right_margin", "top_margin", "bottom_margin"):
             setattr(sec, side, margin)
 
@@ -261,26 +261,49 @@ class Report:
         keep_with_next(p)
         self.caption("Figure", caption)
 
+    def _widths(self, header, rows, mono: bool, size_hint):
+        """Column widths: never narrower than the longest word in a column.
+        Monospace tables step the font down until they fit; prose tables fill
+        the page width."""
+        avail = self.usable_width() - 0.05
+        ncols = len(header)
+        cols = [[header[i]] + [r[i] for r in rows] for i in range(ncols)]
+        maxlen = [max(len(x) for x in c) for c in cols]
+        maxword = [max((len(w) for x in c for w in x.split()), default=1) for c in cols]
+        pad = 0.1
+        if mono:
+            for size in ([size_hint] if size_hint else [8, 7.5, 7, 6.5, 6]):
+                cw = size / 72 * 0.55
+                need = [(m + 1) * cw + pad for m in maxlen]
+                if sum(need) <= avail:
+                    return size, need
+            minw = [(w + 1) * cw + pad for w in maxword]
+        else:
+            size = size_hint or 9.5
+            cw = size / 72 * 0.5
+            minw = [(w + 1) * cw * 1.08 + pad for w in maxword]
+            need = [max(min(m, 70) * cw + pad, mn) for m, mn in zip(maxlen, minw)]
+            if sum(need) <= avail:
+                grow = (avail - sum(need)) / sum(need)
+                return size, [n * (1 + grow) for n in need]
+        excess = sum(need) - avail
+        slack = [n - mn for n, mn in zip(need, minw)]
+        if sum(slack) >= excess > 0:
+            return size, [n - excess * sl / sum(slack) for n, sl in zip(need, slack)]
+        return size, [mn * avail / sum(minw) for mn in minw]
+
     def table(self, header: list[str], rows: list[list[str]], mono: bool = True,
               size: float | None = None, widths: list[float] | None = None, numeric_right: bool = True) -> None:
         ncols = len(header)
-        if size is None:
-            total = sum(max([len(header[i])] + [len(r[i]) for r in rows]) for i in range(ncols))
-            size = 8 if total <= 100 else 7 if total <= 125 else 6.5
-            if not mono:
-                size = 9.5
+        if widths is None:
+            size, widths = self._widths(header, rows, mono, size)
+        elif size is None:
+            size = 8
         t = self.doc.add_table(rows=1, cols=ncols)
         t.style = "Table Grid"
         t.alignment = WD_TABLE_ALIGNMENT.CENTER
         t.autofit = False
         set_cell_margins(t)
-        avail = self.usable_width()
-        if widths is None:
-            lens = [max([len(header[i])] + [len(r[i]) for r in rows]) + 1 for i in range(ncols)]
-            char_in = size / 72 * (0.55 if mono else 0.5)
-            natural = [ln * char_in + 0.1 for ln in lens]
-            scale = min(1.0, avail / sum(natural))
-            widths = [w * scale for w in natural]
         num = re.compile(r"^-?[\d,]+(\.\d+)?%?$")
         right = [numeric_right and rows and all(num.match(r[i]) or r[i] in ("", "NULL") for r in rows)
                  for i in range(ncols)]
@@ -598,9 +621,9 @@ def build() -> Report:
     R.markdown(mapping["Foreign keys and referential actions"], heading_offset=1)
     R.heading("4.5 Constraints not expressible declaratively in MySQL", 2)
     R.markdown(mapping["Constraints not expressible declaratively in MySQL"], heading_offset=1)
-    R.new_section(landscape=True)
+    R.new_section(landscape=False, tight=True)
     R.figure("diagrams/relational_schema.png",
-             "Relational schema. Primary keys are underlined; arrows run from each foreign key to the key it references.", 6.6)
+             "Relational schema. Primary keys are underlined; arrows run from each foreign key to the key it references.", 9.1)
     R.new_section(landscape=False)
 
     # 5 Implementation ----------------------------------------------------------
@@ -609,6 +632,7 @@ def build() -> Report:
     R.para("The complete DDL is reproduced in Appendix A.")
 
     # 6 Sample instance ---------------------------------------------------------
+    R.new_section(landscape=True)
     R.heading("6. Sample Database Instance", 1)
     inst_dir = ROOT / "results" / "instance"
     order = ["customer", "customer_phone", "account", "cash_account", "margin_account", "ira_account",
@@ -638,6 +662,7 @@ def build() -> Report:
         _ = inst_dir
 
     # 7 Queries -----------------------------------------------------------------
+    R.new_section(landscape=False)
     R.heading("7. SQL Queries and Results", 1)
     R.para("Each query below states the question in English, the course concept it demonstrates, the SQL "
            "statements and the output produced by the MySQL client. Every statement was run by "
@@ -645,7 +670,11 @@ def build() -> Report:
            "are copied from `results/verbose/`. Queries 14 and 15 modify the database, so they show the "
            "relevant rows before and after the update.")
     for q in query_sections():
-        R.heading(f"{q['id']}. {q['question']}", 2)
+        m = re.match(r"^(.+?[?.])(\s|$)", q["question"])
+        short = m.group(1) if m else q["question"]
+        R.heading(f"{q['id']}. {short}", 2)
+        if short != q["question"]:
+            R.para(f"**Question:** {q['question']}")
         p = R.para(f"**Concept:** {q['concept']}")
         keep_with_next(p)
         # The client echoes each comment line as its own block. Skip the

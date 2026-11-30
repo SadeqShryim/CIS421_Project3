@@ -27,7 +27,7 @@ Table names are lower_snake_case versions of the ER names (CUSTOMER becomes `cus
 
 | Construct | Resulting table | Primary key | Notes |
 |---|---|---|---|
-| CUSTOMER | `customer` (CustID, FirstName, LastName, Street, City, State, Zip, Email, DOB, JoinDate) | CustID | Composite Name and Address flattened to simple components. Email is a candidate key (`UNIQUE`). Derived Age is not stored (see section 2.9). |
+| CUSTOMER | `customer` (CustID, FirstName, LastName, Street, City, State, Zip, Email, DOB, JoinDate) | CustID | Composite Name and Address flattened to simple components. Email is a candidate key (`UNIQUE`). Derived Age is not stored (see "Composite and derived attributes" below). |
 | ACCOUNT (superclass) | `account` (AcctNo, OpenDate, CashBalance, AcctStatus, AcctType) | AcctNo | AcctType is the defining attribute of the specialization (Step 8). Derived PortfolioValue is not stored. |
 | EXCHANGE | `exchange` (ExchCode, ExchName, Country, TimeZone) | ExchCode | ExchName is a candidate key (`UNIQUE`). |
 | SECURITY (superclass) | `security` (Ticker, SecName, SecType) | Ticker | SecType is the defining attribute of the specialization (Step 8). |
@@ -73,7 +73,7 @@ Each M:N relationship becomes its own relation. Its primary key is the combinati
 | WATCHLIST (CUSTOMER M : N SECURITY), attribute AddedAt | `watchlist` (CustID, Ticker, AddedAt) | (CustID, Ticker) | `CustID` references `customer`, CASCADE; `Ticker` references `security`, CASCADE. A watchlist entry is not financial and has no meaning without both participants. |
 | HOLDS (ETF M : N STOCK), attribute Weight | `etf_holding` (EtfTicker, StockTicker, Weight) | (EtfTicker, StockTicker) | `EtfTicker` references `etf`, CASCADE (the composition belongs to the ETF); `StockTicker` references `stock`, RESTRICT (a stock cannot silently disappear from an ETF's composition, D-08). |
 
-The derived attributes MarketValue and UnrealizedPL of POSITION are not stored (section 2.9).
+The derived attributes MarketValue and UnrealizedPL of POSITION are not stored (see "Composite and derived attributes" below).
 
 ### Step 6: multivalued attributes
 
@@ -224,5 +224,5 @@ Views (derived attributes, not stored): v_as_of(AsOfDate), v_latest_price(Ticker
 1. **Total participation in a specialization.** "Every account appears in exactly one subclass table" (and the same for securities) would need a constraint checked at the end of a transaction. MySQL has no deferred constraints, and a trigger on `account` cannot see a subclass row that is inserted afterwards. Disjointness is enforced declaratively (Step 8); totality is maintained by inserting the superclass row and its subclass row together in the load procedure and is checked by a verification query (an account with no subclass row must not exist) in `sql/05_constraint_tests.sql` (D-02).
 2. **Total filled quantity of an order does not exceed the order quantity, and a fill is not earlier than its order.** These rules span several rows and two tables, which a CHECK constraint cannot express. They are enforced by the triggers `trg_fill_before_insert` and `trg_fill_before_update`, which raise SQLSTATE 45000 (MySQL error 1644) (D-10).
 3. **The weights of one ETF's holdings sum to at most 100.** A CHECK constraint sees one row at a time, so it can only bound each weight (greater than 0, at most 100). The sum rule is verified with a query that must return no rows: `SELECT EtfTicker FROM etf_holding GROUP BY EtfTicker HAVING SUM(Weight) > 100`.
-4. **Derived attributes.** Age, MarketValue, UnrealizedPL and PortfolioValue are computed by views (section 2.9) instead of being stored and kept up to date.
+4. **Derived attributes.** Age, MarketValue, UnrealizedPL and PortfolioValue are computed by views (see "Composite and derived attributes") instead of being stored and kept up to date.
 5. **Other cross-table rules not enforced.** An account's OpenDate is not checked against its owner's JoinDate, and an option position's quantity is not required to be a whole number of contracts. Both would need triggers and are left to the application.
