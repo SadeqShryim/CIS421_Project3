@@ -1,0 +1,5 @@
+# Graphviz sources are plain text. Git for Windows maps *.dot (Word template)
+# to the astextplain textconv driver, which fails on these files and breaks
+# `git diff --cached` in the pre-commit hook. Force the normal text diff.
+*.dot text eol=lf diff
+*.svg text eol=lf diff
