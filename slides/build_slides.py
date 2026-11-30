@@ -786,6 +786,8 @@ in DEMO.md in the repository. Thank you, we are happy to take questions.""")
 prs.core_properties.title = "An Online Brokerage Database"
 prs.core_properties.subject = "CIS 421 Assignment 3"
 prs.core_properties.author = "Sadeq Shryim and group"
+prs.core_properties.last_modified_by = "Sadeq Shryim"
+prs.core_properties.comments = ""
 prs.save(str(OUT))
 print(f"wrote {OUT.relative_to(ROOT)} ({len(prs.slides)} slides)")
 

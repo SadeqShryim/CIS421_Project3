@@ -1,4 +1,4 @@
-# cis421-brokerage-db
+# CIS421_Project3
 
 CIS 421 (Database Management Systems), UM-Dearborn, Fall 2026, Assignment 3.
 A relational database for an online, commission-free brokerage, implemented in MySQL 8.4 LTS.

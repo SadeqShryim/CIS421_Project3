@@ -816,7 +816,8 @@ def to_pdf(docx: Path, pdf: Path) -> None:
         doc.Fields.Update()
         doc.Save()
         doc.ExportAsFixedFormat(str(pdf), 17, OpenAfterExport=False, OptimizeFor=0,
-                                CreateBookmarks=1, DocStructureTags=True)
+                                CreateBookmarks=1, DocStructureTags=True,
+                                IncludeDocProps=True)
         pages = doc.ComputeStatistics(2)
         doc.Close(False)
         print(f"wrote {pdf.relative_to(ROOT)} ({pages} pages)")
@@ -826,6 +827,12 @@ def to_pdf(docx: Path, pdf: Path) -> None:
 
 if __name__ == "__main__":
     report = build()
+    cp = report.doc.core_properties
+    cp.title = "A Database for an Online Brokerage"
+    cp.subject = "CIS 421 Assignment 3"
+    cp.author = "Sadeq Shryim and group"
+    cp.last_modified_by = "Sadeq Shryim"
+    cp.comments = ""
     report.doc.save(str(OUT_DOCX))
     print(f"wrote {OUT_DOCX.relative_to(ROOT)}")
     issues = lint(OUT_DOCX)

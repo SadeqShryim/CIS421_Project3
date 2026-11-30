@@ -28,8 +28,8 @@ Open **Git Bash** (Start menu, "Git Bash") and run:
 
 ```bash
 cd ~/Desktop
-git clone https://github.com/SadeqShryim/cis421-brokerage-db.git
-cd cis421-brokerage-db
+git clone https://github.com/SadeqShryim/CIS421_Project3.git
+cd CIS421_Project3
 git config core.hooksPath .githooks
 ```
 
@@ -76,7 +76,7 @@ Queries 14 and 15 change the data (a stock split and order cancellations). Befor
 talk: it takes about a minute), make sure Docker Desktop shows "Engine running", open Git Bash and run:
 
 ```bash
-cd ~/Desktop/cis421-brokerage-db
+cd ~/Desktop/CIS421_Project3
 bash scripts/reset_db.sh
 ```
 
