@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Pre-commit hook: refuse .env, then scan the staged changes with gitleaks.
+# Enable once per clone:  git config core.hooksPath .githooks
+if git diff --cached --name-only | grep -qE '(^|/)\.env$'; then
+  echo "pre-commit: refusing to commit .env (it holds the database passwords)" >&2
+  exit 1
+fi
+bash "$(git rev-parse --show-toplevel)/scripts/gitleaks.sh" staged || {
+  echo "pre-commit: gitleaks found a possible secret; commit blocked" >&2
+  exit 1
+}

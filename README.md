@@ -53,9 +53,12 @@ illustrative only and is not market data. All results are computed as of 2026-11
 
 ## Security notes
 
-`.env` holds the generated passwords and is never committed. A gitleaks pre-commit hook
-(`scripts/gitleaks.sh`, run in Docker) scans every commit. To install the hook in a fresh clone:
+`.env` holds the generated passwords and is never committed. The pre-commit hook in `.githooks/`
+refuses any commit that adds `.env` and scans the staged changes with gitleaks (run in Docker, nothing
+to install). Enable it once per clone:
 
 ```bash
-printf '#!/usr/bin/env bash\nbash scripts/gitleaks.sh staged\n' > .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+git config core.hooksPath .githooks
 ```
+
+`bash scripts/gitleaks.sh history` scans the whole git history.

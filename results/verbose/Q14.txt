@@ -107,13 +107,25 @@ Query OK, 0 rows affected
 Query OK, 0 rows affected
 
 --------------
---      MSFT orders double in quantity and halve in price, and the price
+--      (unfilled) MSFT orders double in quantity and halve in price, and the
 --------------
 
 Query OK, 0 rows affected
 
 --------------
---      history is split-adjusted. Show the affected rows before and after.
+--      price history is split-adjusted. Show the affected rows before and after.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--      A partially filled order would need its unfilled remainder re-entered,
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--      because its fills are recorded in pre-split shares; the data has none.
 --------------
 
 Query OK, 0 rows affected
@@ -125,7 +137,7 @@ Query OK, 0 rows affected
 Query OK, 0 rows affected
 
 --------------
---          COMMIT) so the four related changes are atomic. Market value and
+--          COMMIT) so the three related updates are atomic. Market value and
 --------------
 
 Query OK, 0 rows affected
@@ -245,12 +257,17 @@ SELECT 'position' AS TableUpdated, ROW_COUNT() AS rows_updated
 1 row in set
 
 --------------
+-- Every unfilled MSFT order of any type (a MARKET order's NULL price stays NULL).
+--------------
+
+Query OK, 0 rows affected
+
+--------------
 UPDATE trade_order
 SET Qty = Qty * 2,
     LimitPrice = ROUND(LimitPrice / 2, 2)
 WHERE Ticker = 'MSFT'
   AND OrderStatus = 'OPEN'
-  AND OrderType IN ('LIMIT', 'STOP')
 --------------
 
 Query OK, 2 rows affected

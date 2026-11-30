@@ -3,8 +3,8 @@
 Every CREATE TABLE becomes a box listing its columns (PK underlined, FK in
 italics with an "FK" tag). Each FOREIGN KEY becomes an arrow from the FK
 column(s) to the referenced primary key, as in the textbook's relational
-schema figures. Composite foreign keys get one arrow, labeled with the
-column list. Parsing the DDL keeps the diagram in sync with the schema.
+schema figures. A composite foreign key gets one arrow from its first column;
+the subtitle explains this. Parsing the DDL keeps the diagram in sync with the schema.
 
 Run:  python diagrams/gen_relational.py && bash scripts/render_diagrams.sh relational_schema
 """
@@ -130,7 +130,9 @@ def main():
                'fontname="DejaVu Sans", fontsize=22, labelloc=t, newrank=true, '
                'label=<<B>Online Brokerage: Relational Schema (brokerage database)</B><BR/>'
                '<FONT POINT-SIZE="13">PK underlined, FK in italics, UQ = UNIQUE; arrows point from a '
-               'foreign key to the key it references</FONT><BR/><FONT POINT-SIZE="8"> </FONT>>];')
+               'foreign key to the key it references.</FONT><BR/>'
+               '<FONT POINT-SIZE="13">In each subclass table, the key and the type column (both marked FK) form one '
+               'composite foreign key to the superclass.</FONT><BR/><FONT POINT-SIZE="8"> </FONT>>];')
     out.append('  node [shape=plain, fontname="DejaVu Sans", fontsize=11];')
     out.append('  edge [fontname="DejaVu Sans", fontsize=9, color="#333333", arrowsize=0.8];')
     out.append("")
@@ -142,8 +144,6 @@ def main():
             src = fk["cols"][0]
             dst = fk["refcols"][0]
             attrs = []
-            if len(fk["cols"]) > 1:
-                attrs.append(f'label="({", ".join(fk["cols"])})"')
             if t["name"] == fk["ref"]:
                 # recursive FK: loop on the right-hand side of the box
                 out.append(f'  {t["name"]}:{src}_r:e -> {fk["ref"]}:{dst}_r:e '

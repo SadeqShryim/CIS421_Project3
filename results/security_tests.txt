@@ -9,13 +9,14 @@
     +--------+----------+----------------+
 
 === S02  user=demo  expect=OK  ->  PASS
-    # Demo can read every table the ETF look-through (Q7) and division (Q8)
-    # queries use.
-    +----------+-----------+------------+--------+--------------+--------+---------------+-----------------+------------+
-    | accounts | positions | securities | stocks | etf_holdings | prices | latest_prices | position_values | as_of      |
-    +----------+-----------+------------+--------+--------------+--------+---------------+-----------------+------------+
-    |       15 |        42 |         16 |     10 |           19 |    160 |            16 |              42 | 2026-11-20 |
-    +----------+-----------+------------+--------+--------------+--------+---------------+-----------------+------------+
+    # Demo can read exactly the objects the ETF look-through (Q7) and division
+    # (Q8) queries use: account keys and types, holdings, sectors, ETF weights
+    # and the two valuation views.
+    +----------+-----------+--------+--------------+-----------------+------------------+
+    | accounts | positions | stocks | etf_holdings | position_values | portfolio_values |
+    +----------+-----------+--------+--------------+-----------------+------------------+
+    |       15 |        42 |     10 |           19 |              42 |               15 |
+    +----------+-----------+--------+--------------+-----------------+------------------+
 
 === S03  user=demo  expect=OK  ->  PASS
     # Column-level privilege: demo may read customer names only.
@@ -46,22 +47,32 @@
     ERROR 1142 (42000) at line 24: SELECT command denied to user 'brk_demo'@'127.0.0.1' for table 'v_customer_age'
 
 === S08  user=demo  expect=1142  ->  PASS
+    # Raw price history is not granted. The valuation views read it with the
+    # definer's rights (SQL SECURITY DEFINER), so demo never needs it directly.
+    ERROR 1142 (42000) at line 25: SELECT command denied to user 'brk_demo'@'127.0.0.1' for table 'daily_price'
+
+=== S09  user=demo  expect=1143  ->  PASS
+    # Account balances stay hidden: demo holds column privileges on account
+    # (AcctNo, CustID, AcctType) only.
+    ERROR 1143 (42000) at line 25: SELECT command denied to user 'brk_demo'@'127.0.0.1' for column 'CashBalance' in table 'account'
+
+=== S10  user=demo  expect=1142  ->  PASS
     # Demo cannot change data.
     ERROR 1142 (42000) at line 24: UPDATE command denied to user 'brk_demo'@'127.0.0.1' for table 'position'
 
-=== S09  user=demo  expect=1142  ->  PASS
+=== S11  user=demo  expect=1142  ->  PASS
     # Demo cannot delete data.
     ERROR 1142 (42000) at line 24: DELETE command denied to user 'brk_demo'@'127.0.0.1' for table 'position'
 
-=== S10  user=demo  expect=1142  ->  PASS
+=== S12  user=demo  expect=1142  ->  PASS
     # Demo cannot insert data.
     ERROR 1142 (42000) at line 24: INSERT command denied to user 'brk_demo'@'127.0.0.1' for table 'watchlist'
 
-=== S11  user=demo  expect=1142  ->  PASS
+=== S13  user=demo  expect=1142  ->  PASS
     # Demo cannot create objects.
     ERROR 1142 (42000) at line 24: CREATE VIEW command denied to user 'brk_demo'@'127.0.0.1' for table 'v_demo_test'
 
-=== S12  user=analyst  expect=OK  ->  PASS
+=== S14  user=analyst  expect=OK  ->  PASS
     # Analyst can read the views, including the one with Age.
     +--------+-----------+------+
     | CustID | FirstName | Age  |
@@ -71,7 +82,7 @@
     |      3 | Elena     |   47 |
     +--------+-----------+------+
 
-=== S13  user=analyst  expect=OK  ->  PASS
+=== S15  user=analyst  expect=OK  ->  PASS
     # Analyst can read order and execution history.
     +-------------+--------+
     | OrderStatus | orders |
@@ -82,15 +93,15 @@
     | PARTIAL     |      2 |
     +-------------+--------+
 
-=== S14  user=analyst  expect=1142  ->  PASS
+=== S16  user=analyst  expect=1142  ->  PASS
     # Analyst cannot insert.
     ERROR 1142 (42000) at line 24: INSERT command denied to user 'brk_analyst'@'127.0.0.1' for table 'watchlist'
 
-=== S15  user=analyst  expect=1142  ->  PASS
+=== S17  user=analyst  expect=1142  ->  PASS
     # Analyst cannot update.
     ERROR 1142 (42000) at line 24: UPDATE command denied to user 'brk_analyst'@'127.0.0.1' for table 'account'
 
-=== S16  user=app  expect=OK  ->  PASS
+=== S18  user=app  expect=OK  ->  PASS
     # App can enter a new order (rolled back).
     +---------------+
     | rows_inserted |
@@ -98,7 +109,7 @@
     |             1 |
     +---------------+
 
-=== S17  user=app  expect=OK  ->  PASS
+=== S19  user=app  expect=OK  ->  PASS
     # App can add to a watchlist and remove from it.
     +--------------+
     | rows_deleted |
@@ -106,7 +117,7 @@
     |            1 |
     +--------------+
 
-=== S18  user=app  expect=OK  ->  PASS
+=== S20  user=app  expect=OK  ->  PASS
     # App can change an order's status (cancel order 4) and record a fill.
     +---------+-------------+
     | OrderID | OrderStatus |
@@ -114,7 +125,7 @@
     |       4 | CANCELLED   |
     +---------+-------------+
 
-=== S19  user=app  expect=OK  ->  PASS
+=== S21  user=app  expect=OK  ->  PASS
     # App can remove a position that was sold down to zero (Qty must stay > 0).
     +--------------+
     | rows_deleted |
@@ -122,39 +133,39 @@
     |            1 |
     +--------------+
 
-=== S20  user=app  expect=1142  ->  PASS
+=== S22  user=app  expect=1142  ->  PASS
     # Order history cannot be deleted by the application.
     ERROR 1142 (42000) at line 24: DELETE command denied to user 'brk_app'@'127.0.0.1' for table 'trade_order'
 
-=== S21  user=app  expect=1142  ->  PASS
+=== S23  user=app  expect=1142  ->  PASS
     # Executions cannot be deleted by the application.
     ERROR 1142 (42000) at line 24: DELETE command denied to user 'brk_app'@'127.0.0.1' for table 'fill'
 
-=== S22  user=app  expect=1142  ->  PASS
+=== S24  user=app  expect=1142  ->  PASS
     # Executions cannot be altered by the application (immutable audit trail).
     ERROR 1142 (42000) at line 24: UPDATE command denied to user 'brk_app'@'127.0.0.1' for table 'fill'
 
-=== S23  user=app  expect=1142  ->  PASS
+=== S25  user=app  expect=1142  ->  PASS
     # Market data comes from the price feed, not from the application.
     ERROR 1142 (42000) at line 24: UPDATE command denied to user 'brk_app'@'127.0.0.1' for table 'daily_price'
 
-=== S24  user=app  expect=1142  ->  PASS
+=== S26  user=app  expect=1142  ->  PASS
     # Customers cannot be deleted by the application.
     ERROR 1142 (42000) at line 24: DELETE command denied to user 'brk_app'@'127.0.0.1' for table 'customer'
 
-=== S25  user=app  expect=1142  ->  PASS
+=== S27  user=app  expect=1142  ->  PASS
     # No DDL: the application cannot drop tables.
     ERROR 1142 (42000) at line 24: DROP command denied to user 'brk_app'@'127.0.0.1' for table 'watchlist'
 
-=== S26  user=app  expect=1142  ->  PASS
+=== S28  user=app  expect=1142  ->  PASS
     # No DDL: the application cannot create tables.
     ERROR 1142 (42000) at line 24: CREATE command denied to user 'brk_app'@'127.0.0.1' for table 'app_scratch'
 
-=== S27  user=app  expect=1142  ->  PASS
+=== S29  user=app  expect=1142  ->  PASS
     # The application cannot pass its privileges on.
     ERROR 1142 (42000) at line 24: GRANT command denied to user 'brk_app'@'127.0.0.1' for table 'trade_order'
 
-=== S28  user=admin  expect=OK  ->  PASS
+=== S30  user=admin  expect=OK  ->  PASS
     # Admin can run DDL in brokerage. DDL commits implicitly, so the scratch
     # table is dropped in the same section.
     +---------------------+
@@ -163,21 +174,21 @@
     |                   0 |
     +---------------------+
 
-=== S29  user=admin  expect=1142  ->  PASS
+=== S31  user=admin  expect=1142  ->  PASS
     # Admin has no GRANT OPTION, so cannot hand out privileges.
     ERROR 1142 (42000) at line 24: GRANT command denied to user 'brk_admin'@'127.0.0.1' for table 'customer'
 
-=== S30  user=admin  expect=1142  ->  PASS
+=== S32  user=admin  expect=1142  ->  PASS
     # Admin has no rights outside brokerage, e.g. on the account table mysql.user.
     ERROR 1142 (42000) at line 24: SELECT command denied to user 'brk_admin'@'127.0.0.1' for table 'user'
 
-=== S31  user=admin  expect=1044  ->  PASS
+=== S33  user=admin  expect=1044  ->  PASS
     # Admin cannot create other databases.
     ERROR 1044 (42000) at line 24: Access denied for user 'brk_admin'@'%' to database 'admin_side_db'
 
-=== S32  user=root_tcp  expect=1045  ->  PASS
+=== S34  user=root_tcp  expect=1045  ->  PASS
     # root with the correct password over TCP is refused: the only root account
     # is 'root'@'localhost' (socket inside the container).
     ERROR 1045 (28000): Access denied for user 'root'@'127.0.0.1' (using password: YES)
 
-SUMMARY: 32 passed, 0 failed
+SUMMARY: 34 passed, 0 failed

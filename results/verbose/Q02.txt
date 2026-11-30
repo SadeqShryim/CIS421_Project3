@@ -144,7 +144,8 @@ JOIN account  a ON a.AcctNo   = o.AcctNo
 JOIN customer c ON c.CustID   = a.CustID
 JOIN security s ON s.Ticker   = o.Ticker
 JOIN exchange x ON x.ExchCode = o.ExchCode
-WHERE DATE(o.PlacedAt) = @as_of
+WHERE o.PlacedAt >= @as_of                    -- range predicate, so the
+  AND o.PlacedAt <  @as_of + INTERVAL 1 DAY   -- index on PlacedAt is usable
 ORDER BY o.PlacedAt, o.OrderID
 --------------
 

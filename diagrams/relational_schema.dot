@@ -10,7 +10,7 @@
 // auto marks the AUTO_INCREMENT surrogate key. Data types are in the DDL.
 
 digraph RelationalSchema {
-  graph [rankdir=RL, splines=true, nodesep=0.22, ranksep=0.85, pad=0.3, fontname="DejaVu Sans", fontsize=22, labelloc=t, newrank=true, label=<<B>Online Brokerage: Relational Schema (brokerage database)</B><BR/><FONT POINT-SIZE="13">PK underlined, FK in italics, UQ = UNIQUE; arrows point from a foreign key to the key it references</FONT><BR/><FONT POINT-SIZE="8"> </FONT>>];
+  graph [rankdir=RL, splines=true, nodesep=0.22, ranksep=0.85, pad=0.3, fontname="DejaVu Sans", fontsize=22, labelloc=t, newrank=true, label=<<B>Online Brokerage: Relational Schema (brokerage database)</B><BR/><FONT POINT-SIZE="13">PK underlined, FK in italics, UQ = UNIQUE; arrows point from a foreign key to the key it references.</FONT><BR/><FONT POINT-SIZE="13">In each subclass table, the key and the type column (both marked FK) form one composite foreign key to the superclass.</FONT><BR/><FONT POINT-SIZE="8"> </FONT>>];
   node [shape=plain, fontname="DejaVu Sans", fontsize=11];
   edge [fontname="DejaVu Sans", fontsize=9, color="#333333", arrowsize=0.8];
 
@@ -36,13 +36,13 @@ digraph RelationalSchema {
   customer:ReferredBy_r:e -> customer:CustID_r:e [label="REFERS", constraint=false];
   customer_phone:CustID_l:w -> customer:CustID_r:e;
   account:CustID_l:w -> customer:CustID_r:e;
-  cash_account:AcctNo_l:w -> account:AcctNo_r:e [label="(AcctNo, AcctType)"];
-  margin_account:AcctNo_l:w -> account:AcctNo_r:e [label="(AcctNo, AcctType)"];
-  ira_account:AcctNo_l:w -> account:AcctNo_r:e [label="(AcctNo, AcctType)"];
+  cash_account:AcctNo_l:w -> account:AcctNo_r:e;
+  margin_account:AcctNo_l:w -> account:AcctNo_r:e;
+  ira_account:AcctNo_l:w -> account:AcctNo_r:e;
   security:ExchCode_l:w -> exchange:ExchCode_r:e;
-  stock:Ticker_l:w -> security:Ticker_r:e [label="(Ticker, SecType)"];
-  etf:Ticker_l:w -> security:Ticker_r:e [label="(Ticker, SecType)"];
-  option_contract:Ticker_l:w -> security:Ticker_r:e [label="(Ticker, SecType)"];
+  stock:Ticker_l:w -> security:Ticker_r:e;
+  etf:Ticker_l:w -> security:Ticker_r:e;
+  option_contract:Ticker_l:w -> security:Ticker_r:e;
   option_contract:UnderlyingTicker_l:w -> stock:Ticker_r:e;
   etf_holding:EtfTicker_l:w -> etf:Ticker_r:e;
   etf_holding:StockTicker_l:w -> stock:Ticker_r:e;

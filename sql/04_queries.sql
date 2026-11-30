@@ -44,7 +44,8 @@ JOIN account  a ON a.AcctNo   = o.AcctNo
 JOIN customer c ON c.CustID   = a.CustID
 JOIN security s ON s.Ticker   = o.Ticker
 JOIN exchange x ON x.ExchCode = o.ExchCode
-WHERE DATE(o.PlacedAt) = @as_of
+WHERE o.PlacedAt >= @as_of                    -- range predicate, so the
+  AND o.PlacedAt <  @as_of + INTERVAL 1 DAY   -- index on PlacedAt is usable
 ORDER BY o.PlacedAt, o.OrderID;
 
 -- @@Q03
@@ -90,7 +91,7 @@ SELECT x.AcctNo,
        ROUND(x.Qty * x.Mult * x.AvgCost, 2)                    AS CostBasis,
        ROUND(x.Qty * x.Mult * x.LastClose, 2)                  AS MktValue,
        ROUND(x.Qty * x.Mult * (x.LastClose - x.AvgCost), 2)    AS UnrealPL,
-       ROUND(100 * (x.LastClose - x.AvgCost) / x.AvgCost, 2)   AS PctPL
+       ROUND(100 * (x.LastClose - x.AvgCost) / NULLIF(x.AvgCost, 0), 2) AS PctPL
 FROM (SELECT p.AcctNo, p.Ticker, s.SecType, p.Qty, p.AvgCost,
              dp.ClosePrice                                     AS LastClose,
              CASE WHEN s.SecType = 'OPTION' THEN 100 ELSE 1 END AS Mult
@@ -325,10 +326,12 @@ ORDER BY oc.Expiration, oc.Ticker;
 -- @@Q14
 -- Q14. Apply a 2-for-1 stock split of MSFT. Every per-share quantity must
 --      change together: holdings double and their average cost halves, open
---      MSFT orders double in quantity and halve in price, and the price
---      history is split-adjusted. Show the affected rows before and after.
+--      (unfilled) MSFT orders double in quantity and halve in price, and the
+--      price history is split-adjusted. Show the affected rows before and after.
+--      A partially filled order would need its unfilled remainder re-entered,
+--      because its fills are recorded in pre-split shares; the data has none.
 -- Concept: Multi-statement UPDATE inside one transaction (START TRANSACTION ...
---          COMMIT) so the four related changes are atomic. Market value and
+--          COMMIT) so the three related updates are atomic. Market value and
 --          cost basis are invariant under the split; the only difference is
 --          half-cent rounding of the adjusted price (prices keep 2 decimals).
 
@@ -362,12 +365,12 @@ SET Qty = Qty * 2,
 WHERE Ticker = 'MSFT';
 SELECT 'position' AS TableUpdated, ROW_COUNT() AS rows_updated;
 
+-- Every unfilled MSFT order of any type (a MARKET order's NULL price stays NULL).
 UPDATE trade_order
 SET Qty = Qty * 2,
     LimitPrice = ROUND(LimitPrice / 2, 2)
 WHERE Ticker = 'MSFT'
-  AND OrderStatus = 'OPEN'
-  AND OrderType IN ('LIMIT', 'STOP');
+  AND OrderStatus = 'OPEN';
 SELECT 'trade_order' AS TableUpdated, ROW_COUNT() AS rows_updated;
 
 UPDATE daily_price

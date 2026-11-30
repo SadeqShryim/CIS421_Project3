@@ -315,6 +315,7 @@ class Report:
             shade(cell._tc, HEAD_FILL)
             p = cell.paragraphs[0]
             p.paragraph_format.space_after = Pt(0)
+            p.paragraph_format.keep_with_next = True
             run = p.add_run(text)
             run.bold = True
             run.font.size = Pt(size)
@@ -533,7 +534,8 @@ def expect_results(rel: str) -> list[dict]:
 def sql_sections(rel: str) -> dict[str, str]:
     text = read(rel)
     parts = re.split(r"^-- @@(\S+).*$", text, flags=re.M)
-    return {k: "\n".join(ln for ln in v.split("\n") if ln.strip() and not ln.startswith("--")).strip()
+    keep = lambda ln: ln.strip() and not ln.startswith("--") and not re.match(r"^\s*/\*.*\*/\s*$", ln)  # noqa: E731
+    return {k: "\n".join(ln for ln in v.split("\n") if keep(ln)).strip()
             for k, v in zip(parts[1::2], parts[2::2])}
 
 
@@ -586,6 +588,8 @@ def build() -> Report:
     # 1-2 ---------------------------------------------------------------------
     R.heading("1. Application Background", 1)
     R.markdown(req["Application background"])
+    R.para("Design decisions are cited in this report as D-01 to D-22; each is stated with its reason in "
+           "Appendix D.", italic=True, size=10)
 
     R.heading("2. Database Requirements", 1)
     R.heading("2.1 Informal requirements", 2)
@@ -674,7 +678,7 @@ def build() -> Report:
         short = m.group(1) if m else q["question"]
         R.heading(f"{q['id']}. {short}", 2)
         if short != q["question"]:
-            R.para(f"**Question:** {q['question']}")
+            keep_with_next(R.para(f"**Question:** {q['question']}"))
         p = R.para(f"**Concept:** {q['concept']}")
         keep_with_next(p)
         # The client echoes each comment line as its own block. Skip the
@@ -752,6 +756,7 @@ def build() -> Report:
     R.heading("Appendix A. Complete DDL (sql/01_schema.sql)", 1)
     R.code(read("sql/01_schema.sql"), size=7.5)
 
+    d.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
     R.heading("Appendix B. Constraint Test Statements and Messages", 1)
     csql = sql_sections("sql/05_constraint_tests.sql")
     for t in ctests:
@@ -761,6 +766,7 @@ def build() -> Report:
         if t["output"].strip():
             R.code(t["output"], size=7.5)
 
+    d.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
     R.heading("Appendix C. Security Test Statements", 1)
     ssql = sql_sections("sql/06_security_tests.sql")
     for t in stests:
@@ -769,6 +775,10 @@ def build() -> Report:
         R.code(ssql.get(t["id"], ""), size=7.5)
         if t["output"].strip():
             R.code(t["output"], size=7.5)
+
+    d.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+    R.heading("Appendix D. Design Decisions", 1)
+    R.markdown(read("docs/DECISIONS.md"))
     return R
 
 

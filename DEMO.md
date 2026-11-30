@@ -28,12 +28,13 @@ Open **Git Bash** (Start menu, "Git Bash") and run:
 
 ```bash
 cd ~/Desktop
-git clone https://github.com/<owner>/cis421-brokerage-db.git
+git clone https://github.com/SadeqShryim/cis421-brokerage-db.git
 cd cis421-brokerage-db
+git config core.hooksPath .githooks
 ```
 
-(The repository is private: ask Sadeq to add you as a collaborator first. Replace `<owner>` with the
-account name he gives you.)
+The repository is private: ask Sadeq to add you as a collaborator first, then accept the e-mail
+invitation. The last line enables the safety check that stops anyone from committing passwords.
 
 ### 1.3 Create your passwords file
 
@@ -42,11 +43,14 @@ bash scripts/init_env.sh
 ```
 
 This writes a file called `.env` with random passwords for your copy of the database. It never leaves your
-machine and is never committed. To see the demo password later:
+machine and is never committed. To print just the demo password later:
 
 ```bash
-grep DEMO_PASSWORD .env
+grep DEMO_PASSWORD .env | cut -d= -f2
 ```
+
+Copy only that string (letters and digits, no `DEMO_PASSWORD=` in front). Five wrong passwords lock the
+demo account for a day; `bash scripts/reset_db.sh` undoes that.
 
 ### 1.4 Build and test everything
 
@@ -68,15 +72,17 @@ If it is not, see Troubleshooting (section 5).
 
 ## 2. Right before presenting
 
-Queries 14 and 15 change the data (a stock split and order cancellations). Reset the database so the live
-output matches the report exactly:
+Queries 14 and 15 change the data (a stock split and order cancellations). Before class (not during the
+talk: it takes about a minute), make sure Docker Desktop shows "Engine running", open Git Bash and run:
 
 ```bash
+cd ~/Desktop/cis421-brokerage-db
 bash scripts/reset_db.sh
 ```
 
-It ends with `LOAD_ONLY=1: database rebuilt and loaded`. Do this in the morning, or during the talk before
-the demo slide.
+It rebuilds the database, rehearses the three demo queries as the demo account, and ends with
+`LOAD_ONLY=1: database rebuilt and loaded`. If you see `ok (matches Q03)`, `Q07` and `Q08` above that
+line, the live demo will show exactly what the report shows.
 
 ---
 
@@ -94,14 +100,23 @@ The three queries are in `sql/demo/`:
 | `demo2_etf_lookthrough.sql` | Q7 | Real exposure to NVIDIA including shares held inside ETFs (UNION ALL + aggregation) |
 | `demo3_division.sql` | Q8 | Accounts holding every Technology stock (relational division with double NOT EXISTS) |
 
-### Option A: terminal (fastest, always works)
+### Option A: terminal (fastest)
+
+From the project folder, in **Git Bash**:
 
 ```bash
+winpty docker compose exec db mysql -h 127.0.0.1 -u brk_demo -p brokerage
+```
+
+or in **PowerShell** / Windows Terminal (no `winpty`):
+
+```powershell
 docker compose exec db mysql -h 127.0.0.1 -u brk_demo -p brokerage
 ```
 
-Paste the value of `DEMO_PASSWORD` when it asks for the password (nothing appears while you paste; that is
-normal). At the `mysql>` prompt, run each file:
+(`winpty` is needed only in the Git Bash window; without it Docker reports "the input device is not a TTY".)
+Paste the demo password when it asks (nothing appears while you paste; that is normal; in Git Bash paste
+with Shift+Insert or right-click). At the `mysql>` prompt, run each file:
 
 ```sql
 source /sql/demo/demo1_portfolio_value.sql

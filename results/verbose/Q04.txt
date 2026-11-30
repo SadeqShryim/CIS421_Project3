@@ -133,7 +133,7 @@ SELECT x.AcctNo,
        ROUND(x.Qty * x.Mult * x.AvgCost, 2)                    AS CostBasis,
        ROUND(x.Qty * x.Mult * x.LastClose, 2)                  AS MktValue,
        ROUND(x.Qty * x.Mult * (x.LastClose - x.AvgCost), 2)    AS UnrealPL,
-       ROUND(100 * (x.LastClose - x.AvgCost) / x.AvgCost, 2)   AS PctPL
+       ROUND(100 * (x.LastClose - x.AvgCost) / NULLIF(x.AvgCost, 0), 2) AS PctPL
 FROM (SELECT p.AcctNo, p.Ticker, s.SecType, p.Qty, p.AvgCost,
              dp.ClosePrice                                     AS LastClose,
              CASE WHEN s.SecType = 'OPTION' THEN 100 ELSE 1 END AS Mult

@@ -719,7 +719,7 @@ roles = [
     ("brk_admin", "Schema owner", "DDL and DML on the brokerage database only. No GRANT option."),
     ("brk_app", "Application", "Places orders and records fills. Can never delete orders, fills or prices."),
     ("brk_analyst", "Reporting", "SELECT on every table and view, nothing else."),
-    ("brk_demo", "Live demo", "SELECT on the few tables the demo reads; only names and IDs from customer."),
+    ("brk_demo", "Live demo", "SELECT on two views and three tables; customer and account limited to a few columns."),
 ]
 for i, (u, r_, d) in enumerate(roles):
     y = TOP + i * 1.32
@@ -745,8 +745,9 @@ text(s, sx + 2.45, TOP + 4.12, sw_ - 2.65, 1.1, ["privilege tests pass, run as e
 notes(s, f"""Security is built in, not added later. Privileges are granted to roles, and four login
 accounts each get one role. The admin owns the schema but cannot grant privileges. The application can
 place orders and record fills but can never delete financial history. The analyst can only read. The demo
-account, which we will use in a minute, can read only what the demo needs, and on the customer table only
-the ID and name columns, so it cannot see e-mails or birth dates. The server is reachable only from this
+account, which we will use in a minute, can read only what the demo needs. It reads portfolio values
+through two views that run with the owner's rights, so it never touches the price tables, and it sees only
+names on the customer table and no balances on the account table. The server is reachable only from this
 laptop, root cannot log in over the network, passwords are random and never committed, and every commit is
 scanned for secrets. {S_PASS} of {S_TOTAL} security tests prove these claims.""")
 

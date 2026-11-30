@@ -53,7 +53,7 @@ not change. Account numbers below are for checking only and are no longer printe
 - Largest gain (last row): 1006 NVDA +7,101.45 (+20.79%).
 - Option rows use the 100-share multiplier (1010 call: cost 5 x 100 x 14.63 = 7,315.00).
 
-## Q05. Most traded tickers (GROUP BY ... HAVING COUNT(*) >= 3)
+## Q05. Most traded tickers (GROUP BY ... HAVING COUNT(DISTINCT OrderID) >= 3)
 Order counts include unfilled orders; filled quantity and executed value come from FILL.
 - **6 rows**: AAPL 5 orders (30.5 shares filled, 7,210.33 executed);
   MSFT 4 (3, 1,440.37); then the four tickers with 3 orders ordered by executed value:

@@ -137,19 +137,20 @@ GRANT SELECT ON brokerage.* TO 'role_analyst';
 -- ---------------------------------------------------------------------
 -- 5. role_demo: only what the three live demo queries read (Q3 portfolio
 --    value view, Q7 ETF look-through, Q8 division; see DECISIONS.md D-18).
---    Customer data is limited to names through column-level privileges;
---    e-mail, address, date of birth and phone numbers stay hidden, which
---    is also why v_customer_age (it exposes DOB) is not granted.
+--    The two valuation views run with SQL SECURITY DEFINER, so demo can use
+--    them without any privilege on the tables behind them (security,
+--    daily_price, v_latest_price): a view used as an authorization mechanism.
+--    Column-level privileges hide everything else: on customer only the
+--    names (no e-mail, address, date of birth), on account only the key,
+--    owner and type (no cash balance). v_customer_age exposes DOB and is not
+--    granted. stock and position need table-level SELECT because Q8 uses the
+--    textbook form NOT EXISTS (SELECT * ...).
 -- ---------------------------------------------------------------------
 GRANT SELECT (CustID, FirstName, LastName) ON brokerage.customer TO 'role_demo';
-GRANT SELECT ON brokerage.account           TO 'role_demo';
+GRANT SELECT (AcctNo, CustID, AcctType)    ON brokerage.account  TO 'role_demo';
 GRANT SELECT ON brokerage.position          TO 'role_demo';
-GRANT SELECT ON brokerage.security          TO 'role_demo';
 GRANT SELECT ON brokerage.stock             TO 'role_demo';
 GRANT SELECT ON brokerage.etf_holding       TO 'role_demo';
-GRANT SELECT ON brokerage.daily_price       TO 'role_demo';
-GRANT SELECT ON brokerage.v_as_of           TO 'role_demo';
-GRANT SELECT ON brokerage.v_latest_price    TO 'role_demo';
 GRANT SELECT ON brokerage.v_position_value  TO 'role_demo';
 GRANT SELECT ON brokerage.v_portfolio_value TO 'role_demo';
 
