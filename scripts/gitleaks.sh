@@ -14,7 +14,8 @@ case "${1:-staged}" in
     git diff --cached --no-color --no-textconv | docker run -i --rm "$IMAGE" stdin --no-banner --redact
     ;;
   history)
-    common="$(cd "$(git rev-parse --git-common-dir)/.." && pwd -W 2>/dev/null || cd "$(git rev-parse --git-common-dir)/.." && pwd)"
+    gitdir="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)"
+    common="$(cd "$gitdir" && { pwd -W 2>/dev/null || pwd; })"
     docker run --rm -v "$common:/repo" "$IMAGE" git /repo --no-banner --redact
     ;;
   tree)
