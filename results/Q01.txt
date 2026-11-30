@@ -1,0 +1,10 @@
++--------+-----------+----------+-----------+----------------------------+------------+
+| CustID | FirstName | LastName | City      | Email                      | JoinDate   |
++--------+-----------+----------+-----------+----------------------------+------------+
+|     10 | Omar      | Haddad   | Livonia   | omar.haddad@example.com    | 2026-10-30 |
+|      5 | Aisha     | Rahman   | Dearborn  | aisha.rahman@example.com   | 2021-08-25 |
+|      4 | Marcus    | Bennett  | Troy      | marcus.bennett@example.com | 2021-03-08 |
+|      3 | Elena     | Kowalski | Detroit   | elena.kowalski@example.com | 2020-05-19 |
+|      2 | Jordan    | Reyes    | Ann Arbor | jordan.reyes@example.com   | 2020-02-11 |
+|      1 | Maya      | Patel    | Dearborn  | maya.patel@example.com     | 2019-06-02 |
++--------+-----------+----------+-----------+----------------------------+------------+

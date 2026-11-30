@@ -25,10 +25,15 @@ Selection `State = 'MI'`, projection of identifying and contact columns.
 - Customers 6 (IL), 7 (OH), 8 (TX), 9 (WA) must not appear.
 
 ## Q02. Order blotter for the as-of day (multi-table join)
-Every order placed on 2026-11-20 with customer, account type, security name,
-listing exchange and routing exchange.
+Every order placed on 2026-11-20 with customer, security name, order details and
+the routing exchange.
+(Revised after the first run, for layout only: the first draft also showed the
+account type, order type and listing exchange, which made the table 168
+characters wide. Those columns were dropped; the six rows and their order did
+not change. Account numbers below are for checking only and are no longer printed.)
 - **6 rows**, by PlacedAt: 28 (09:33, 1006, Elena Kowalski, TSLA SELL),
-  30 (10:05, 1012, Sofia Marino, MSFT BUY, routed to XNYS although listed on XNAS),
+  30 (10:05, 1012, Sofia Marino, MSFT BUY, routed to the New York Stock Exchange
+  although MSFT is listed on XNAS),
   31 (11:15, 1005, Jordan Reyes, JPM BUY), 22 (13:45, 1006, NVDA BUY, PARTIAL),
   29 (14:50, 1007, Marcus Bennett, NVDA BUY), 32 (15:30, 1002, Maya Patel, AAPL SELL, OPEN).
 
