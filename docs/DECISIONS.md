@@ -40,3 +40,9 @@ Three venues: XNYS, XNAS (equities and ETFs) and XCBO (options). SPY and XLK act
 
 **D-13. How correctness is verified.**
 For every query the expected answer was written down first (`tests/expected_outcomes.md`), from the designed scenarios and from hand calculation on the data file. The query output was accepted as a golden file (`tests/golden/`) only after it matched. `scripts/run_all.sh` rebuilds everything from an empty volume and fails if any query errors, any result differs from its golden file, any constraint test does not raise exactly its expected error, or any privilege test behaves differently than stated.
+
+**D-14. TRADE_ORDER is drawn as a reified ternary relationship (associative entity).**
+FILL is a weak entity owned by TRADE_ORDER, but in the ER model only an entity type can be an identifying owner. Following Elmasri's discussion of ternary relationships (a ternary relationship may be represented as an entity type that participates in a binary relationship with each participant), TRADE_ORDER is shown in Chen notation as a diamond inside a rectangle: it is the ternary relationship among ACCOUNT, SECURITY and EXCHANGE (cardinality M:N:P, partial participation on all three) and, because it has its own key OrderID, it can also own FILL through the identifying relationship ORDER_FILL. Mapping: step 7 (n-ary relationship) gives a relation with a foreign key to each participant; its own key OrderID is the primary key.
+
+**D-15. Diagram set.**
+`diagrams/er_chen` is the complete Chen diagram (every attribute). `diagrams/er_overview` shows entities and relationships only, for slides. `diagrams/relational_schema` shows every relation with PKs underlined and FK arrows to the referenced PK.
