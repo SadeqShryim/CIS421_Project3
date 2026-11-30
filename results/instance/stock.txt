@@ -1,0 +1,14 @@
++--------+---------+------------------------+-------------------+
+| Ticker | SecType | Sector                 | SharesOutstanding |
++--------+---------+------------------------+-------------------+
+| AAPL   | STOCK   | Technology             |       14800000000 |
+| AMZN   | STOCK   | Consumer Discretionary |       10700000000 |
+| GOOGL  | STOCK   | Communication Services |        5800000000 |
+| JNJ    | STOCK   | Health Care            |        2410000000 |
+| JPM    | STOCK   | Financials             |        2750000000 |
+| KO     | STOCK   | Consumer Staples       |        4300000000 |
+| MSFT   | STOCK   | Technology             |        7430000000 |
+| NVDA   | STOCK   | Technology             |       24300000000 |
+| TSLA   | STOCK   | Consumer Discretionary |        3220000000 |
+| XOM    | STOCK   | Energy                 |        4250000000 |
++--------+---------+------------------------+-------------------+

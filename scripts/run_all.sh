@@ -4,12 +4,14 @@
 #
 #   1. Drop the container AND its volume, start a fresh MySQL 8.4.
 #   2. Load sql/01_schema.sql, sql/02_security.sql, sql/03_data.sql.
-#   3. Run every query section of sql/04_queries.sql -> results/QNN.txt
+#   3. Rehearse the live demo (sql/demo/*.sql as brk_demo).
 #   4. Run sql/05_constraint_tests.sql (each statement must fail with
 #      the expected error) -> results/constraint_tests.txt
 #   5. Run sql/06_security_tests.sql (privilege checks per user)
 #      -> results/security_tests.txt
-#   6. Compare results/QNN.txt with tests/golden/QNN.txt.
+#   6. Run every query section of sql/04_queries.sql -> results/QNN.txt
+#      (last, because queries 14 and 15 change data)
+#   7. Compare results/QNN.txt with tests/golden/QNN.txt.
 #
 # Idempotent: every run starts from an empty volume.
 # Usage:  bash scripts/run_all.sh            (from Git Bash, macOS, Linux)
@@ -128,7 +130,32 @@ else
   echo "(sql/03_data.sql missing or empty: skipped)"
 fi
 
+# ---------------------------------------------------------------------
+# Live-demo rehearsal: run each sql/demo/*.sql as the SELECT-only demo
+# account on the freshly loaded data and compare with the golden output of
+# the query it comes from. Proves the demo grants are sufficient and that
+# the live output will match the report.
+if compgen -G "sql/demo/*.sql" >/dev/null && [[ -s sql/02_security.sql ]]; then
+  step "Rehearsing the live demo as brk_demo"
+  for f in sql/demo/*.sql; do
+    qid="$(head -n 1 "$f" | sed -n 's/.*(\(Q[0-9][0-9]\)).*/\1/p')"
+    out="$RAW/demo_$(basename "$f" .sql).txt"
+    if mysql_as demo -t < "$f" > "$out" 2> "$out.err" && [[ ! -s "$out.err" ]]; then
+      if [[ -f "$GOLDEN/$qid.txt" ]] && diff -q "$GOLDEN/$qid.txt" "$out" >/dev/null; then
+        printf '  %-28s ok (matches %s)\n' "$(basename "$f")" "$qid"
+      else
+        printf '  %-28s DIFFERS from %s\n' "$(basename "$f")" "$GOLDEN/$qid.txt"
+        FAILURES=$((FAILURES + 1))
+      fi
+    else
+      printf '  %-28s ERROR %s\n' "$(basename "$f")" "$(tr '\n' ' ' < "$out.err")"
+      FAILURES=$((FAILURES + 1))
+    fi
+  done
+fi
+
 if [[ "${LOAD_ONLY:-0}" == "1" ]]; then
+  if [[ $FAILURES -ne 0 ]]; then echo "$FAILURES CHECK(S) FAILED"; exit 1; fi
   step "LOAD_ONLY=1: database rebuilt and loaded; skipping queries and tests"
   exit 0
 fi
@@ -154,30 +181,6 @@ split_sections() {
 header_field() {  # $1 = section file, $2 = key
   head -n 1 "$1" | tr ' ' '\n' | sed -n "s/^$2=//p"
 }
-
-# ---------------------------------------------------------------------
-if [[ -s sql/04_queries.sql ]]; then
-  step "Running sql/04_queries.sql -> $RESULTS/QNN.txt"
-  rm -f "$RESULTS"/Q*.txt "$RESULTS"/verbose/Q*.txt
-  mkdir -p "$RESULTS/verbose"
-  for id in $(split_sections sql/04_queries.sql queries); do
-    cat "$RAW/queries.preamble.sql" "$RAW/$id.sql" > "$RAW/$id.run.sql"
-    # One execution, two views of it:
-    #   results/verbose/QNN.txt : every statement echoed with its output,
-    #                             row counts and "Empty set" (used by the report)
-    #   results/QNN.txt         : result tables only (compared with golden files)
-    if mysql_root -t -vv < "$RAW/$id.run.sql" 2> "$RAW/$id.err" | grep -v '^Bye$' > "$RESULTS/verbose/$id.txt"        && [[ ! -s "$RAW/$id.err" ]]; then
-      grep -E '^[+|]' "$RESULTS/verbose/$id.txt" > "$RESULTS/$id.txt" || true
-      rows=$(grep -c '^| ' "$RESULTS/$id.txt" || true)
-      printf '  %-4s ok    (%s table lines)\n' "$id" "$rows"
-    else
-      printf '  %-4s ERROR %s\n' "$id" "$(tr '\n' ' ' < "$RAW/$id.err")"
-      FAILURES=$((FAILURES + 1))
-    fi
-  done
-else
-  echo "(sql/04_queries.sql missing or empty: skipped)"
-fi
 
 # ---------------------------------------------------------------------
 # Expectation harness shared by 05 and 06. Each section header is
@@ -236,6 +239,32 @@ if [[ -s sql/06_security_tests.sql ]]; then
   run_expect_file sql/06_security_tests.sql security "$RESULTS/security_tests.txt"
 else
   echo "(sql/06_security_tests.sql missing or empty: skipped)"
+fi
+
+# ---------------------------------------------------------------------
+# Queries run last: Q14 and Q15 modify data, and every test above is
+# meant to see the instance exactly as loaded.
+if [[ -s sql/04_queries.sql ]]; then
+  step "Running sql/04_queries.sql -> $RESULTS/QNN.txt"
+  rm -f "$RESULTS"/Q*.txt "$RESULTS"/verbose/Q*.txt
+  mkdir -p "$RESULTS/verbose"
+  for id in $(split_sections sql/04_queries.sql queries); do
+    cat "$RAW/queries.preamble.sql" "$RAW/$id.sql" > "$RAW/$id.run.sql"
+    # One execution, two views of it:
+    #   results/verbose/QNN.txt : every statement echoed with its output,
+    #                             row counts and "Empty set" (used by the report)
+    #   results/QNN.txt         : result tables only (compared with golden files)
+    if mysql_root -t -vv < "$RAW/$id.run.sql" 2> "$RAW/$id.err" | grep -v '^Bye$' > "$RESULTS/verbose/$id.txt"        && [[ ! -s "$RAW/$id.err" ]]; then
+      grep -E '^[+|]' "$RESULTS/verbose/$id.txt" > "$RESULTS/$id.txt" || true
+      rows=$(grep -c '^| ' "$RESULTS/$id.txt" || true)
+      printf '  %-4s ok    (%s table lines)\n' "$id" "$rows"
+    else
+      printf '  %-4s ERROR %s\n' "$id" "$(tr '\n' ' ' < "$RAW/$id.err")"
+      FAILURES=$((FAILURES + 1))
+    fi
+  done
+else
+  echo "(sql/04_queries.sql missing or empty: skipped)"
 fi
 
 # ---------------------------------------------------------------------

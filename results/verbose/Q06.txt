@@ -1,0 +1,194 @@
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- CIS421 Assignment 3: Online Brokerage Database
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- File 04: queries and updates
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Fifteen statements, each preceded by the English question it answers
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- and the course concept it demonstrates. scripts/run_all.sh runs each
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- section (a line "-- @@QNN" starts one) in its own session, after this
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- preamble, and writes the output to results/QNN.txt.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- All dates are relative to the fixed as-of date @as_of (2026-11-20);
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- no query uses NOW() or CURDATE(), so results do not change with the
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- calendar. Q14 and Q15 modify data and must run last, in that order.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Expected answers: tests/expected_outcomes.md.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SET @as_of = '2026-11-20'
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- @@Q06
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Q06. How is each account's holdings value allocated across sectors?
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--      Stocks are grouped by their Sector; all ETFs form one bucket 'ETF'
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--      and option contracts form one bucket 'Option'.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Concept: Aggregation over a CASE-derived grouping attribute, LEFT OUTER JOIN
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--          to the STOCK subclass (only stocks have a Sector), and a join with
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--          a derived table (nested query in FROM) holding each account's total.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT b.AcctNo,
+       b.Bucket,
+       b.BucketValue,
+       ROUND(100 * b.BucketValue / t.TotalValue, 2) AS PctOfHoldings
+FROM (SELECT pv.AcctNo,
+             CASE pv.SecType
+               WHEN 'STOCK'  THEN st.Sector
+               WHEN 'ETF'    THEN 'ETF'
+               ELSE 'Option'
+             END                  AS Bucket,
+             SUM(pv.MarketValue)  AS BucketValue
+      FROM v_position_value pv
+      LEFT JOIN stock st ON st.Ticker = pv.Ticker
+      GROUP BY pv.AcctNo, Bucket) b
+JOIN (SELECT AcctNo, SUM(MarketValue) AS TotalValue
+      FROM v_position_value
+      GROUP BY AcctNo) t ON t.AcctNo = b.AcctNo
+ORDER BY b.AcctNo, b.BucketValue DESC, b.Bucket
+--------------
+
++--------+------------------------+-------------+---------------+
+| AcctNo | Bucket                 | BucketValue | PctOfHoldings |
++--------+------------------------+-------------+---------------+
+|   1001 | Technology             |     5579.80 |         44.73 |
+|   1001 | ETF                    |     4773.09 |         38.26 |
+|   1001 | Consumer Staples       |     2121.90 |         17.01 |
+|   1002 | Technology             |    40987.20 |         92.64 |
+|   1002 | Consumer Discretionary |     2306.58 |          5.21 |
+|   1002 | Option                 |      948.00 |          2.14 |
+|   1003 | Technology             |    12829.94 |         56.20 |
+|   1003 | ETF                    |     7131.96 |         31.24 |
+|   1003 | Health Care            |     2867.40 |         12.56 |
+|   1004 | Communication Services |     8289.90 |         56.02 |
+|   1004 | ETF                    |     3505.32 |         23.69 |
+|   1004 | Consumer Discretionary |     3003.00 |         20.29 |
+|   1005 | ETF                    |    13637.40 |         49.56 |
+|   1005 | Financials             |     9308.10 |         33.82 |
+|   1005 | Energy                 |     4574.00 |         16.62 |
+|   1006 | Technology             |    89705.35 |         89.24 |
+|   1006 | Consumer Discretionary |     7688.60 |          7.65 |
+|   1006 | Option                 |     3132.00 |          3.12 |
+|   1007 | Technology             |     3485.45 |         63.36 |
+|   1007 | ETF                    |     2015.55 |         36.64 |
+|   1008 | ETF                    |     5454.96 |         56.24 |
+|   1008 | Consumer Staples       |     4243.80 |         43.76 |
+|   1009 | Consumer Discretionary |     4694.15 |        100.00 |
+|   1010 | Financials             |    15513.50 |         41.43 |
+|   1010 | Technology             |    11515.80 |         30.76 |
+|   1010 | Option                 |     6030.00 |         16.11 |
+|   1010 | ETF                    |     4381.65 |         11.70 |
+|   1011 | Consumer Staples       |     7073.00 |         38.57 |
+|   1011 | Health Care            |     6690.60 |         36.49 |
+|   1011 | Energy                 |     4574.00 |         24.94 |
+|   1012 | Communication Services |     3039.63 |         61.13 |
+|   1012 | Technology             |     1932.84 |         38.87 |
+|   1014 | Consumer Discretionary |    18480.00 |         67.58 |
+|   1014 | ETF                    |     8864.31 |         32.42 |
+|   1015 | ETF                    |     9302.55 |        100.00 |
++--------+------------------------+-------------+---------------+
+35 rows in set
+

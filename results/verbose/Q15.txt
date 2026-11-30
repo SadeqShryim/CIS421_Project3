@@ -1,0 +1,208 @@
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- CIS421 Assignment 3: Online Brokerage Database
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- File 04: queries and updates
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Fifteen statements, each preceded by the English question it answers
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- and the course concept it demonstrates. scripts/run_all.sh runs each
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- section (a line "-- @@QNN" starts one) in its own session, after this
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- preamble, and writes the output to results/QNN.txt.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- All dates are relative to the fixed as-of date @as_of (2026-11-20);
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- no query uses NOW() or CURDATE(), so results do not change with the
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- calendar. Q14 and Q15 modify data and must run last, in that order.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Expected answers: tests/expected_outcomes.md.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SET @as_of = '2026-11-20'
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- @@Q15
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Q15. Cancel every stale limit order: a LIMIT order still OPEN or PARTIAL
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--      that was placed more than 7 days before the as-of date. Show the
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--      candidate orders before and after. (Runs after Q14, so MSFT order 9
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--      already carries its split-adjusted quantity and price.)
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Concept: UPDATE with a compound WHERE condition (type, status set
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--          membership, date arithmetic). STOP orders, already cancelled
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--          orders and recent orders must be left unchanged; fills already
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--          executed on a partial order are kept.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT 'before' AS Snapshot, o.OrderID, o.AcctNo, o.Ticker, o.OrderType AS Type, o.Qty,
+       o.LimitPrice, DATE(o.PlacedAt) AS Placed, o.OrderStatus AS Status,
+       (SELECT COALESCE(SUM(f.FillQty), 0) FROM fill f WHERE f.OrderID = o.OrderID) AS Filled
+FROM trade_order o
+WHERE o.PlacedAt < @as_of - INTERVAL 7 DAY
+  AND o.OrderStatus <> 'FILLED'
+ORDER BY o.OrderID
+--------------
+
++----------+---------+--------+--------+-------+---------+------------+------------+-----------+---------+
+| Snapshot | OrderID | AcctNo | Ticker | Type  | Qty     | LimitPrice | Placed     | Status    | Filled  |
++----------+---------+--------+--------+-------+---------+------------+------------+-----------+---------+
+| before   |       4 |   1004 | GOOGL  | LIMIT | 10.0000 |     260.90 | 2026-11-09 | OPEN      |  0.0000 |
+| before   |       6 |   1010 | JPM    | LIMIT | 50.0000 |     299.85 | 2026-11-12 | PARTIAL   | 20.0000 |
+| before   |       7 |   1009 | TSLA   | STOP  |  5.0000 |     345.85 | 2026-11-10 | OPEN      |  0.0000 |
+| before   |       9 |   1006 | MSFT   | LIMIT | 20.0000 |     223.95 | 2026-11-11 | OPEN      |  0.0000 |
+| before   |      11 |   1005 | SPY    | LIMIT |  5.0000 |     660.05 | 2026-11-12 | CANCELLED |  0.0000 |
++----------+---------+--------+--------+-------+---------+------------+------------+-----------+---------+
+5 rows in set
+
+--------------
+UPDATE trade_order
+SET OrderStatus = 'CANCELLED'
+WHERE OrderType = 'LIMIT'
+  AND OrderStatus IN ('OPEN', 'PARTIAL')
+  AND PlacedAt < @as_of - INTERVAL 7 DAY
+--------------
+
+Query OK, 3 rows affected
+Rows matched: 3  Changed: 3  Warnings: 0
+
+--------------
+SELECT ROW_COUNT() AS rows_updated
+--------------
+
++--------------+
+| rows_updated |
++--------------+
+|            3 |
++--------------+
+1 row in set
+
+--------------
+SELECT 'after' AS Snapshot, o.OrderID, o.AcctNo, o.Ticker, o.OrderType AS Type, o.Qty,
+       o.LimitPrice, DATE(o.PlacedAt) AS Placed, o.OrderStatus AS Status,
+       (SELECT COALESCE(SUM(f.FillQty), 0) FROM fill f WHERE f.OrderID = o.OrderID) AS Filled
+FROM trade_order o
+WHERE o.PlacedAt < @as_of - INTERVAL 7 DAY
+  AND o.OrderStatus <> 'FILLED'
+ORDER BY o.OrderID
+--------------
+
++----------+---------+--------+--------+-------+---------+------------+------------+-----------+---------+
+| Snapshot | OrderID | AcctNo | Ticker | Type  | Qty     | LimitPrice | Placed     | Status    | Filled  |
++----------+---------+--------+--------+-------+---------+------------+------------+-----------+---------+
+| after    |       4 |   1004 | GOOGL  | LIMIT | 10.0000 |     260.90 | 2026-11-09 | CANCELLED |  0.0000 |
+| after    |       6 |   1010 | JPM    | LIMIT | 50.0000 |     299.85 | 2026-11-12 | CANCELLED | 20.0000 |
+| after    |       7 |   1009 | TSLA   | STOP  |  5.0000 |     345.85 | 2026-11-10 | OPEN      |  0.0000 |
+| after    |       9 |   1006 | MSFT   | LIMIT | 20.0000 |     223.95 | 2026-11-11 | CANCELLED |  0.0000 |
+| after    |      11 |   1005 | SPY    | LIMIT |  5.0000 |     660.05 | 2026-11-12 | CANCELLED |  0.0000 |
++----------+---------+--------+--------+-------+---------+------------+------------+-----------+---------+
+5 rows in set
+

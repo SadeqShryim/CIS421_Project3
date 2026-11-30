@@ -1,0 +1,20 @@
++---------------------+------------------------------------+---------+----------+
+| Ticker              | SecName                            | SecType | ExchCode |
++---------------------+------------------------------------+---------+----------+
+| AAPL                | Apple Inc.                         | STOCK   | XNAS     |
+| AAPL261218C00250000 | AAPL Dec 18 2026 250 Call          | OPTION  | XCBO     |
+| AMZN                | Amazon.com Inc.                    | STOCK   | XNAS     |
+| GOOGL               | Alphabet Inc. Class A              | STOCK   | XNAS     |
+| JNJ                 | Johnson & Johnson                  | STOCK   | XNYS     |
+| JPM                 | JPMorgan Chase & Co.               | STOCK   | XNYS     |
+| KO                  | The Coca-Cola Co.                  | STOCK   | XNYS     |
+| MSFT                | Microsoft Corp.                    | STOCK   | XNAS     |
+| NVDA                | NVIDIA Corp.                       | STOCK   | XNAS     |
+| NVDA270115C00200000 | NVDA Jan 15 2027 200 Call          | OPTION  | XCBO     |
+| QQQ                 | Invesco QQQ Trust                  | ETF     | XNAS     |
+| SPY                 | SPDR S&P 500 ETF Trust             | ETF     | XNYS     |
+| TSLA                | Tesla Inc.                         | STOCK   | XNAS     |
+| TSLA261127P00380000 | TSLA Nov 27 2026 380 Put           | OPTION  | XCBO     |
+| XLK                 | Technology Select Sector SPDR Fund | ETF     | XNYS     |
+| XOM                 | Exxon Mobil Corp.                  | STOCK   | XNYS     |
++---------------------+------------------------------------+---------+----------+

@@ -55,3 +55,15 @@ The specification lists Qty x 2, AvgCost / 2 and open limit prices / 2. Two furt
 
 **D-18. Live demo is read-only.**
 The 3 demo queries are Q3 (portfolio value view), Q7 (ETF look-through) and Q8 (division). The demo account therefore has SELECT only, on exactly the tables and views those queries read, and only the CustID/FirstName/LastName columns of `customer` (column-level privilege). Run `bash scripts/reset_db.sh` before presenting so the live output matches the report (queries 14 and 15 change data).
+
+**D-19. The app account may DELETE from `position`, and only there among financial tables.**
+A holding sold down to zero must disappear because `Qty > 0` is a CHECK constraint; the trade itself remains in `trade_order` and `fill`, which the app can never delete. D-08 is about referential actions (what happens to children when a parent is deleted); this entry is about who may delete. The app has no DELETE on `trade_order`, `fill`, `daily_price` or `dividend`, and only reads market data (prices, listings, ETF holdings, dividends), which the admin account loads.
+
+**D-20. Diagram notation details.**
+Graphviz has no "diamond inside a rectangle" shape, so TRADE_ORDER is a rectangle and a diamond drawn at the same position, with edges attached to the rectangle (D-14). The defining attributes AcctType and SecType appear both as attribute ovals and as labels on the double line to the "d" circle. The subset mark is drawn at the midpoint of each circle-to-subclass line, opening toward the superclass. ER nodes are positioned by hand in `diagrams/gen_er.py` and rendered with `neato -n2`, because automatic layouts were about 31 inches wide. The relational schema diagram is generated from `sql/01_schema.sql` (so it cannot drift from the DDL) and omits data types for readability; a composite FK is drawn as one labelled arrow.
+
+**D-21. Account lockout.**
+The four application accounts lock for one day after 5 consecutive wrong passwords (`FAILED_LOGIN_ATTEMPTS 5 PASSWORD_LOCK_TIME 1`). If a presenter locks the demo account, `bash scripts/reset_db.sh` recreates it (or root runs `ALTER USER 'brk_demo'@'%' ACCOUNT UNLOCK`).
+
+**D-22. Order of the build.**
+`run_all.sh` runs the demo rehearsal and all constraint and security tests before the queries. Queries 14 and 15 commit changes (the MSFT split and order cancellations), and the tests are meant to check the instance exactly as loaded; for example, after the split the historical MSFT fills would no longer fall inside the split-adjusted price range. Every test runs inside a rolled-back transaction, so the queries still see the loaded instance.

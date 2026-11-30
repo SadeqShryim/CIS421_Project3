@@ -1,0 +1,197 @@
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- CIS421 Assignment 3: Online Brokerage Database
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- File 04: queries and updates
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Fifteen statements, each preceded by the English question it answers
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- and the course concept it demonstrates. scripts/run_all.sh runs each
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- section (a line "-- @@QNN" starts one) in its own session, after this
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- preamble, and writes the output to results/QNN.txt.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- All dates are relative to the fixed as-of date @as_of (2026-11-20);
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- no query uses NOW() or CURDATE(), so results do not change with the
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- calendar. Q14 and Q15 modify data and must run last, in that order.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Expected answers: tests/expected_outcomes.md.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SET @as_of = '2026-11-20'
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- @@Q04
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Q04. What is the unrealized profit or loss of every position at the
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--      latest close, in dollars and as a percent of cost? Largest loss first.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Concept: Derived attributes computed at query time: a correlated nested
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--          query finds each security's latest TradeDate, and arithmetic with a
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--          CASE expression applies the 100-share contract multiplier to options.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT x.AcctNo,
+       x.Ticker,
+       x.Qty,
+       x.AvgCost,
+       x.LastClose,
+       ROUND(x.Qty * x.Mult * x.AvgCost, 2)                    AS CostBasis,
+       ROUND(x.Qty * x.Mult * x.LastClose, 2)                  AS MktValue,
+       ROUND(x.Qty * x.Mult * (x.LastClose - x.AvgCost), 2)    AS UnrealPL,
+       ROUND(100 * (x.LastClose - x.AvgCost) / x.AvgCost, 2)   AS PctPL
+FROM (SELECT p.AcctNo, p.Ticker, s.SecType, p.Qty, p.AvgCost,
+             dp.ClosePrice                                     AS LastClose,
+             CASE WHEN s.SecType = 'OPTION' THEN 100 ELSE 1 END AS Mult
+      FROM position p
+      JOIN security s     ON s.Ticker  = p.Ticker
+      JOIN daily_price dp ON dp.Ticker = p.Ticker
+      WHERE dp.TradeDate = (SELECT MAX(d2.TradeDate)
+                            FROM daily_price d2
+                            WHERE d2.Ticker = p.Ticker
+                              AND d2.TradeDate <= @as_of)) x
+ORDER BY UnrealPL, x.AcctNo, x.Ticker
+--------------
+
++--------+---------------------+----------+----------+-----------+-----------+----------+----------+--------+
+| AcctNo | Ticker              | Qty      | AvgCost  | LastClose | CostBasis | MktValue | UnrealPL | PctPL  |
++--------+---------------------+----------+----------+-----------+-----------+----------+----------+--------+
+|   1010 | NVDA270115C00200000 |   5.0000 |  14.6300 |     12.06 |   7315.00 |  6030.00 | -1285.00 | -17.57 |
+|   1006 | TSLA261127P00380000 |   3.0000 |  13.0500 |     10.44 |   3915.00 |  3132.00 |  -783.00 | -20.00 |
+|   1006 | TSLA                |  20.0000 | 420.0000 |    384.43 |   8400.00 |  7688.60 |  -711.40 |  -8.47 |
+|   1012 | GOOGL               |  11.0000 | 289.0000 |    276.33 |   3179.00 |  3039.63 |  -139.37 |  -4.38 |
+|   1012 | MSFT                |   4.0000 | 503.5000 |    483.21 |   2014.00 |  1932.84 |   -81.16 |  -4.03 |
+|   1007 | AAPL                |   2.5000 | 239.1600 |    242.60 |    597.90 |   606.50 |     8.60 |   1.44 |
+|   1009 | AMZN                |  12.0000 | 226.1000 |    231.00 |   2713.20 |  2772.00 |    58.80 |   2.17 |
+|   1002 | AAPL261218C00250000 |   2.0000 |   4.4300 |      4.74 |    886.00 |   948.00 |    62.00 |   7.00 |
+|   1007 | QQQ                 |   3.2500 | 600.0000 |    620.17 |   1950.00 |  2015.55 |    65.55 |   3.36 |
+|   1011 | XOM                 |  40.0000 | 112.0000 |    114.35 |   4480.00 |  4574.00 |    94.00 |   2.10 |
+|   1008 | KO                  |  60.0000 |  68.9000 |     70.73 |   4134.00 |  4243.80 |   109.80 |   2.66 |
+|   1002 | TSLA                |   6.0000 | 350.0000 |    384.43 |   2100.00 |  2306.58 |   206.58 |   9.84 |
+|   1007 | NVDA                |  15.0000 | 176.9000 |    191.93 |   2653.50 |  2878.95 |   225.45 |   8.50 |
+|   1005 | XOM                 |  40.0000 | 108.2000 |    114.35 |   4328.00 |  4574.00 |   246.00 |   5.68 |
+|   1001 | KO                  |  30.0000 |  61.2500 |     70.73 |   1837.50 |  2121.90 |   284.40 |  15.48 |
+|   1010 | XLK                 |  15.0000 | 270.0000 |    292.11 |   4050.00 |  4381.65 |   331.65 |   8.19 |
+|   1014 | SPY                 |  13.0000 | 650.0000 |    681.87 |   8450.00 |  8864.31 |   414.31 |   4.90 |
+|   1001 | SPY                 |   7.0000 | 616.4000 |    681.87 |   4314.80 |  4773.09 |   458.29 |  10.62 |
+|   1011 | KO                  | 100.0000 |  66.0000 |     70.73 |   6600.00 |  7073.00 |   473.00 |   7.17 |
+|   1003 | JNJ                 |  15.0000 | 155.0000 |    191.16 |   2325.00 |  2867.40 |   542.40 |  23.33 |
+|   1008 | SPY                 |   8.0000 | 610.0000 |    681.87 |   4880.00 |  5454.96 |   574.96 |  11.78 |
+|   1004 | AMZN                |  13.0000 | 185.5000 |    231.00 |   2411.50 |  3003.00 |   591.50 |  24.53 |
+|   1009 | TSLA                |   5.0000 | 255.0000 |    384.43 |   1275.00 |  1922.15 |   647.15 |  50.76 |
+|   1004 | XLK                 |  12.0000 | 230.0000 |    292.11 |   2760.00 |  3505.32 |   745.32 |  27.00 |
+|   1001 | AAPL                |  23.0000 | 201.3500 |    242.60 |   4631.05 |  5579.80 |   948.75 |  20.49 |
+|   1003 | QQQ                 |  11.5000 | 532.7000 |    620.17 |   6126.05 |  7131.96 |  1005.91 |  16.42 |
+|   1003 | MSFT                |  14.0000 | 409.1000 |    483.21 |   5727.40 |  6764.94 |  1037.54 |  18.12 |
+|   1011 | JNJ                 |  35.0000 | 160.0000 |    191.16 |   5600.00 |  6690.60 |  1090.60 |  19.48 |
+|   1010 | JPM                 |  50.0000 | 286.0000 |    310.27 |  14300.00 | 15513.50 |  1213.50 |   8.49 |
+|   1014 | AMZN                |  80.0000 | 215.0000 |    231.00 |  17200.00 | 18480.00 |  1280.00 |   7.44 |
+|   1006 | MSFT                |  40.0000 | 450.2500 |    483.21 |  18010.00 | 19328.40 |  1318.40 |   7.32 |
+|   1002 | MSFT                |  20.0000 | 410.0000 |    483.21 |   8200.00 |  9664.20 |  1464.20 |  17.86 |
+|   1010 | NVDA                |  60.0000 | 165.0000 |    191.93 |   9900.00 | 11515.80 |  1615.80 |  16.32 |
+|   1003 | AAPL                |  25.0000 | 172.0000 |    242.60 |   4300.00 |  6065.00 |  1765.00 |  41.05 |
+|   1005 | JPM                 |  30.0000 | 248.5000 |    310.27 |   7455.00 |  9308.10 |  1853.10 |  24.86 |
+|   1015 | QQQ                 |  15.0000 | 480.0000 |    620.17 |   7200.00 |  9302.55 |  2102.55 |  29.20 |
+|   1005 | SPY                 |  20.0000 | 560.0000 |    681.87 |  11200.00 | 13637.40 |  2437.40 |  21.76 |
+|   1002 | AAPL                |  50.0000 | 185.2000 |    242.60 |   9260.00 | 12130.00 |  2870.00 |  30.99 |
+|   1004 | GOOGL               |  30.0000 | 170.0000 |    276.33 |   5100.00 |  8289.90 |  3189.90 |  62.55 |
+|   1006 | AAPL                | 120.0000 | 214.8000 |    242.60 |  25776.00 | 29112.00 |  3336.00 |  12.94 |
+|   1002 | NVDA                | 100.0000 | 135.6000 |    191.93 |  13560.00 | 19193.00 |  5633.00 |  41.54 |
+|   1006 | NVDA                | 215.0000 | 158.9000 |    191.93 |  34163.50 | 41264.95 |  7101.45 |  20.79 |
++--------+---------------------+----------+----------+-----------+-----------+----------+----------+--------+
+42 rows in set
+

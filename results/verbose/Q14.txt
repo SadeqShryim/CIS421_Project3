@@ -1,0 +1,368 @@
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- CIS421 Assignment 3: Online Brokerage Database
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- File 04: queries and updates
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Fifteen statements, each preceded by the English question it answers
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- and the course concept it demonstrates. scripts/run_all.sh runs each
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- section (a line "-- @@QNN" starts one) in its own session, after this
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- preamble, and writes the output to results/QNN.txt.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- All dates are relative to the fixed as-of date @as_of (2026-11-20);
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- no query uses NOW() or CURDATE(), so results do not change with the
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- calendar. Q14 and Q15 modify data and must run last, in that order.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Expected answers: tests/expected_outcomes.md.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SET @as_of = '2026-11-20'
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- @@Q14
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Q14. Apply a 2-for-1 stock split of MSFT. Every per-share quantity must
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--      change together: holdings double and their average cost halves, open
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--      MSFT orders double in quantity and halve in price, and the price
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--      history is split-adjusted. Show the affected rows before and after.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Concept: Multi-statement UPDATE inside one transaction (START TRANSACTION ...
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--          COMMIT) so the four related changes are atomic. Market value and
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--          cost basis are invariant under the split; the only difference is
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--          half-cent rounding of the adjusted price (prices keep 2 decimals).
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+START TRANSACTION
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Before: MSFT positions, open MSFT orders, latest MSFT price, account values.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT 'before' AS Snapshot, p.AcctNo, p.Ticker, p.Qty, p.AvgCost,
+       ROUND(p.Qty * p.AvgCost, 2) AS CostBasis
+FROM position p
+WHERE p.Ticker = 'MSFT'
+ORDER BY p.AcctNo
+--------------
+
++----------+--------+--------+---------+----------+-----------+
+| Snapshot | AcctNo | Ticker | Qty     | AvgCost  | CostBasis |
++----------+--------+--------+---------+----------+-----------+
+| before   |   1002 | MSFT   | 20.0000 | 410.0000 |   8200.00 |
+| before   |   1003 | MSFT   | 14.0000 | 409.1000 |   5727.40 |
+| before   |   1006 | MSFT   | 40.0000 | 450.2500 |  18010.00 |
+| before   |   1012 | MSFT   |  4.0000 | 503.5000 |   2014.00 |
++----------+--------+--------+---------+----------+-----------+
+4 rows in set
+
+--------------
+SELECT 'before' AS Snapshot, OrderID, AcctNo, Side, OrderType, Qty, LimitPrice, OrderStatus
+FROM trade_order
+WHERE Ticker = 'MSFT' AND OrderStatus = 'OPEN'
+ORDER BY OrderID
+--------------
+
++----------+---------+--------+------+-----------+---------+------------+-------------+
+| Snapshot | OrderID | AcctNo | Side | OrderType | Qty     | LimitPrice | OrderStatus |
++----------+---------+--------+------+-----------+---------+------------+-------------+
+| before   |       9 |   1006 | BUY  | LIMIT     | 10.0000 |     447.90 | OPEN        |
+| before   |      25 |   1002 | BUY  | LIMIT     |  5.0000 |     471.15 | OPEN        |
++----------+---------+--------+------+-----------+---------+------------+-------------+
+2 rows in set
+
+--------------
+SELECT 'before' AS Snapshot, Ticker, TradeDate, OpenPrice, HighPrice, LowPrice, ClosePrice, Volume
+FROM daily_price
+WHERE Ticker = 'MSFT' AND TradeDate = @as_of
+--------------
+
++----------+--------+------------+-----------+-----------+----------+------------+----------+
+| Snapshot | Ticker | TradeDate  | OpenPrice | HighPrice | LowPrice | ClosePrice | Volume   |
++----------+--------+------------+-----------+-----------+----------+------------+----------+
+| before   | MSFT   | 2026-11-20 |    481.39 |    484.67 |   481.24 |     483.21 | 24683921 |
++----------+--------+------------+-----------+-----------+----------+------------+----------+
+1 row in set
+
+--------------
+SELECT 'before' AS Snapshot, AcctNo, HoldingsValue, PortfolioValue
+FROM v_portfolio_value
+WHERE AcctNo IN (SELECT AcctNo FROM position WHERE Ticker = 'MSFT')
+ORDER BY AcctNo
+--------------
+
++----------+--------+---------------+----------------+
+| Snapshot | AcctNo | HoldingsValue | PortfolioValue |
++----------+--------+---------------+----------------+
+| before   |   1002 |      44241.78 |       52362.18 |
+| before   |   1003 |      22829.30 |       24154.30 |
+| before   |   1006 |     100525.95 |      115756.05 |
+| before   |   1012 |       4972.47 |        5100.92 |
++----------+--------+---------------+----------------+
+4 rows in set
+
+--------------
+-- The split.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+UPDATE position
+SET Qty = Qty * 2,
+    AvgCost = AvgCost / 2
+WHERE Ticker = 'MSFT'
+--------------
+
+Query OK, 4 rows affected
+Rows matched: 4  Changed: 4  Warnings: 0
+
+--------------
+SELECT 'position' AS TableUpdated, ROW_COUNT() AS rows_updated
+--------------
+
++--------------+--------------+
+| TableUpdated | rows_updated |
++--------------+--------------+
+| position     |            4 |
++--------------+--------------+
+1 row in set
+
+--------------
+UPDATE trade_order
+SET Qty = Qty * 2,
+    LimitPrice = ROUND(LimitPrice / 2, 2)
+WHERE Ticker = 'MSFT'
+  AND OrderStatus = 'OPEN'
+  AND OrderType IN ('LIMIT', 'STOP')
+--------------
+
+Query OK, 2 rows affected
+Rows matched: 2  Changed: 2  Warnings: 0
+
+--------------
+SELECT 'trade_order' AS TableUpdated, ROW_COUNT() AS rows_updated
+--------------
+
++--------------+--------------+
+| TableUpdated | rows_updated |
++--------------+--------------+
+| trade_order  |            2 |
++--------------+--------------+
+1 row in set
+
+--------------
+UPDATE daily_price
+SET OpenPrice  = ROUND(OpenPrice / 2, 2),
+    HighPrice  = ROUND(HighPrice / 2, 2),
+    LowPrice   = ROUND(LowPrice / 2, 2),
+    ClosePrice = ROUND(ClosePrice / 2, 2),
+    Volume     = Volume * 2
+WHERE Ticker = 'MSFT'
+--------------
+
+Query OK, 10 rows affected
+Rows matched: 10  Changed: 10  Warnings: 0
+
+--------------
+SELECT 'daily_price' AS TableUpdated, ROW_COUNT() AS rows_updated
+--------------
+
++--------------+--------------+
+| TableUpdated | rows_updated |
++--------------+--------------+
+| daily_price  |           10 |
++--------------+--------------+
+1 row in set
+
+--------------
+-- After: the same rows.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT 'after' AS Snapshot, p.AcctNo, p.Ticker, p.Qty, p.AvgCost,
+       ROUND(p.Qty * p.AvgCost, 2) AS CostBasis
+FROM position p
+WHERE p.Ticker = 'MSFT'
+ORDER BY p.AcctNo
+--------------
+
++----------+--------+--------+---------+----------+-----------+
+| Snapshot | AcctNo | Ticker | Qty     | AvgCost  | CostBasis |
++----------+--------+--------+---------+----------+-----------+
+| after    |   1002 | MSFT   | 40.0000 | 205.0000 |   8200.00 |
+| after    |   1003 | MSFT   | 28.0000 | 204.5500 |   5727.40 |
+| after    |   1006 | MSFT   | 80.0000 | 225.1250 |  18010.00 |
+| after    |   1012 | MSFT   |  8.0000 | 251.7500 |   2014.00 |
++----------+--------+--------+---------+----------+-----------+
+4 rows in set
+
+--------------
+SELECT 'after' AS Snapshot, OrderID, AcctNo, Side, OrderType, Qty, LimitPrice, OrderStatus
+FROM trade_order
+WHERE Ticker = 'MSFT' AND OrderStatus = 'OPEN'
+ORDER BY OrderID
+--------------
+
++----------+---------+--------+------+-----------+---------+------------+-------------+
+| Snapshot | OrderID | AcctNo | Side | OrderType | Qty     | LimitPrice | OrderStatus |
++----------+---------+--------+------+-----------+---------+------------+-------------+
+| after    |       9 |   1006 | BUY  | LIMIT     | 20.0000 |     223.95 | OPEN        |
+| after    |      25 |   1002 | BUY  | LIMIT     | 10.0000 |     235.58 | OPEN        |
++----------+---------+--------+------+-----------+---------+------------+-------------+
+2 rows in set
+
+--------------
+SELECT 'after' AS Snapshot, Ticker, TradeDate, OpenPrice, HighPrice, LowPrice, ClosePrice, Volume
+FROM daily_price
+WHERE Ticker = 'MSFT' AND TradeDate = @as_of
+--------------
+
++----------+--------+------------+-----------+-----------+----------+------------+----------+
+| Snapshot | Ticker | TradeDate  | OpenPrice | HighPrice | LowPrice | ClosePrice | Volume   |
++----------+--------+------------+-----------+-----------+----------+------------+----------+
+| after    | MSFT   | 2026-11-20 |    240.70 |    242.34 |   240.62 |     241.61 | 49367842 |
++----------+--------+------------+-----------+-----------+----------+------------+----------+
+1 row in set
+
+--------------
+SELECT 'after' AS Snapshot, AcctNo, HoldingsValue, PortfolioValue
+FROM v_portfolio_value
+WHERE AcctNo IN (SELECT AcctNo FROM position WHERE Ticker = 'MSFT')
+ORDER BY AcctNo
+--------------
+
++----------+--------+---------------+----------------+
+| Snapshot | AcctNo | HoldingsValue | PortfolioValue |
++----------+--------+---------------+----------------+
+| after    |   1002 |      44241.98 |       52362.38 |
+| after    |   1003 |      22829.44 |       24154.44 |
+| after    |   1006 |     100526.35 |      115756.45 |
+| after    |   1012 |       4972.51 |        5100.96 |
++----------+--------+---------------+----------------+
+4 rows in set
+
+--------------
+COMMIT
+--------------
+
+Query OK, 0 rows affected
+

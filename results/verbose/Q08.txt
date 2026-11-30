@@ -1,0 +1,147 @@
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- CIS421 Assignment 3: Online Brokerage Database
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- File 04: queries and updates
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Fifteen statements, each preceded by the English question it answers
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- and the course concept it demonstrates. scripts/run_all.sh runs each
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- section (a line "-- @@QNN" starts one) in its own session, after this
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- preamble, and writes the output to results/QNN.txt.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- All dates are relative to the fixed as-of date @as_of (2026-11-20);
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- no query uses NOW() or CURDATE(), so results do not change with the
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- calendar. Q14 and Q15 modify data and must run last, in that order.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Expected answers: tests/expected_outcomes.md.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SET @as_of = '2026-11-20'
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- @@Q08
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Q08. Which accounts hold every stock in the Technology sector?
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Concept: Relational division (relational algebra DIVISION) expressed with a
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--          double NOT EXISTS: select an account when there is no Technology
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--          stock that the account does not hold.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT a.AcctNo,
+       c.FirstName,
+       c.LastName,
+       a.AcctType
+FROM account a
+JOIN customer c ON c.CustID = a.CustID
+WHERE NOT EXISTS (
+        SELECT *
+        FROM stock s
+        WHERE s.Sector = 'Technology'
+          AND NOT EXISTS (
+                SELECT *
+                FROM position p
+                WHERE p.AcctNo = a.AcctNo
+                  AND p.Ticker = s.Ticker))
+ORDER BY a.AcctNo
+--------------
+
++--------+-----------+----------+----------+
+| AcctNo | FirstName | LastName | AcctType |
++--------+-----------+----------+----------+
+|   1002 | Maya      | Patel    | MARGIN   |
+|   1006 | Elena     | Kowalski | MARGIN   |
++--------+-----------+----------+----------+
+2 rows in set
+

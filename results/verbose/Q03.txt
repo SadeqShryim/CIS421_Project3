@@ -1,0 +1,181 @@
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- CIS421 Assignment 3: Online Brokerage Database
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- File 04: queries and updates
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Fifteen statements, each preceded by the English question it answers
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- and the course concept it demonstrates. scripts/run_all.sh runs each
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- section (a line "-- @@QNN" starts one) in its own session, after this
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- preamble, and writes the output to results/QNN.txt.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- All dates are relative to the fixed as-of date @as_of (2026-11-20);
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- no query uses NOW() or CURDATE(), so results do not change with the
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- calendar. Q14 and Q15 modify data and must run last, in that order.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Expected answers: tests/expected_outcomes.md.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SET @as_of = '2026-11-20'
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- @@Q03
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Q03. What is each account's total portfolio value (cash plus the market
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--      value of every position at its latest close), largest first?
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Concept: View definition (CREATE VIEW) for derived attributes. The view is
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--          built on v_position_value (MarketValue = Qty x latest close) with a
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--          LEFT OUTER JOIN so accounts without positions still appear, then
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--          queried like a base relation. Definition identical to 01_schema.sql.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+CREATE OR REPLACE VIEW v_portfolio_value AS
+SELECT a.AcctNo,
+       a.CustID,
+       a.AcctType,
+       a.CashBalance,
+       COALESCE(SUM(pv.MarketValue), 0)                  AS HoldingsValue,
+       a.CashBalance + COALESCE(SUM(pv.MarketValue), 0)  AS PortfolioValue
+FROM account a
+LEFT JOIN v_position_value pv ON pv.AcctNo = a.AcctNo
+GROUP BY a.AcctNo, a.CustID, a.AcctType, a.CashBalance
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT p.AcctNo,
+       c.FirstName,
+       c.LastName,
+       p.AcctType,
+       p.CashBalance,
+       p.HoldingsValue,
+       p.PortfolioValue
+FROM v_portfolio_value p
+JOIN customer c ON c.CustID = p.CustID
+ORDER BY p.PortfolioValue DESC, p.AcctNo
+--------------
+
++--------+-----------+----------+----------+-------------+---------------+----------------+
+| AcctNo | FirstName | LastName | AcctType | CashBalance | HoldingsValue | PortfolioValue |
++--------+-----------+----------+----------+-------------+---------------+----------------+
+|   1006 | Elena     | Kowalski | MARGIN   |    15230.10 |     100525.95 |      115756.05 |
+|   1002 | Maya      | Patel    | MARGIN   |     8120.40 |      44241.78 |       52362.18 |
+|   1010 | Daniel    | Okafor   | MARGIN   |     3890.00 |      37440.95 |       41330.95 |
+|   1014 | Henry     | Liu      | MARGIN   |    11250.00 |      27344.31 |       38594.31 |
+|   1005 | Jordan    | Reyes    | IRA      |      950.20 |      27519.50 |       28469.70 |
+|   1003 | Maya      | Patel    | IRA      |     1325.00 |      22829.30 |       24154.30 |
+|   1011 | Daniel    | Okafor   | IRA      |     2200.00 |      18337.60 |       20537.60 |
+|   1004 | Jordan    | Reyes    | CASH     |     5600.00 |      14798.22 |       20398.22 |
+|   1015 | Grace     | Thompson | IRA      |     6400.00 |       9302.55 |       15702.55 |
+|   1001 | Maya      | Patel    | CASH     |     2450.75 |      12474.79 |       14925.54 |
+|   1008 | Marcus    | Bennett  | IRA      |     4100.00 |       9698.76 |       13798.76 |
+|   1007 | Marcus    | Bennett  | CASH     |      310.55 |       5501.00 |        5811.55 |
+|   1009 | Aisha     | Rahman   | CASH     |      742.30 |       4694.15 |        5436.45 |
+|   1012 | Sofia     | Marino   | CASH     |      128.45 |       4972.47 |        5100.92 |
+|   1013 | Henry     | Liu      | CASH     |        0.00 |          0.00 |           0.00 |
++--------+-----------+----------+----------+-------------+---------------+----------------+
+15 rows in set
+

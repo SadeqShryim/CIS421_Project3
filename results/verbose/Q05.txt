@@ -1,0 +1,165 @@
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- CIS421 Assignment 3: Online Brokerage Database
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- File 04: queries and updates
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Fifteen statements, each preceded by the English question it answers
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- and the course concept it demonstrates. scripts/run_all.sh runs each
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- section (a line "-- @@QNN" starts one) in its own session, after this
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- preamble, and writes the output to results/QNN.txt.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- All dates are relative to the fixed as-of date @as_of (2026-11-20);
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- no query uses NOW() or CURDATE(), so results do not change with the
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- calendar. Q14 and Q15 modify data and must run last, in that order.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Expected answers: tests/expected_outcomes.md.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SET @as_of = '2026-11-20'
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- @@Q05
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Q05. Which securities are traded most often? For every ticker with at
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--      least three orders, show the number of orders, the quantity actually
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--      filled and the executed dollar value.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Concept: Grouping with aggregate functions, GROUP BY ... HAVING, and a LEFT
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--          OUTER JOIN to FILL so that unfilled orders are still counted.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--          COUNT(DISTINCT) is needed because an order with several fills
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+--          appears once per fill after the join.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT o.Ticker,
+       COUNT(DISTINCT o.OrderID)                                  AS Orders,
+       COALESCE(SUM(f.FillQty), 0)                                AS QtyFilled,
+       ROUND(COALESCE(SUM(f.FillQty * f.FillPrice
+                          * CASE WHEN s.SecType = 'OPTION' THEN 100 ELSE 1 END), 0), 2)
+                                                                  AS ExecutedValue
+FROM trade_order o
+JOIN security s   ON s.Ticker  = o.Ticker
+LEFT JOIN fill f  ON f.OrderID = o.OrderID
+GROUP BY o.Ticker
+HAVING COUNT(DISTINCT o.OrderID) >= 3
+ORDER BY Orders DESC, ExecutedValue DESC, o.Ticker
+--------------
+
++--------+--------+-----------+---------------+
+| Ticker | Orders | QtyFilled | ExecutedValue |
++--------+--------+-----------+---------------+
+| AAPL   |      5 |   30.5000 |       7210.33 |
+| MSFT   |      4 |    3.0000 |       1440.37 |
+| NVDA   |      3 |   87.5000 |      16768.88 |
+| AMZN   |      3 |   47.0000 |      11257.55 |
+| TSLA   |      3 |    9.0000 |       3555.01 |
+| SPY    |      3 |    5.0000 |       3431.02 |
++--------+--------+-----------+---------------+
+6 rows in set
+

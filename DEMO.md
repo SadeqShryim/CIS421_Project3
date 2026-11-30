@@ -158,6 +158,7 @@ Full expected output: `results/Q03.txt`, `results/Q07.txt`, `results/Q08.txt`.
 | `port is already allocated` or Bind for 127.0.0.1:3306 failed | Another MySQL is installed on your machine. Edit `.env`, set `MYSQL_PORT=3307`, rerun `bash scripts/run_all.sh`, and use port 3307 in Workbench. |
 | `$'\r': command not found` | Git converted line endings. Run `git config --global core.autocrlf false`, delete the folder, clone again. |
 | Workbench: `Access denied for user 'brk_demo'` | Copy the password again from `.env` (no spaces). If you re-ran `init_env.sh --force`, run `bash scripts/reset_db.sh` so the database uses the new passwords. |
+| `Access denied` even with the right password, or `Account is blocked` | Five wrong passwords lock the account for a day (a security feature). Run `bash scripts/reset_db.sh` to recreate it. |
 | Workbench: `Authentication plugin 'caching_sha2_password' cannot be loaded` | Update Workbench to 8.0 or later. |
 | Demo output differs from the report | You ran queries 14/15 since the last reset. Run `bash scripts/reset_db.sh`. |
 | Everything is broken | `docker compose down -v` then `bash scripts/run_all.sh` starts from scratch. |

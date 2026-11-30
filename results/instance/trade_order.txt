@@ -1,0 +1,37 @@
++---------+--------+---------------------+----------+------+-----------+----------+------------+---------------------+-------------+
+| OrderID | AcctNo | Ticker              | ExchCode | Side | OrderType | Qty      | LimitPrice | PlacedAt            | OrderStatus |
++---------+--------+---------------------+----------+------+-----------+----------+------------+---------------------+-------------+
+|       1 |   1001 | AAPL                | XNAS     | BUY  | MARKET    |   5.0000 |       NULL | 2026-11-09 09:45:12 | FILLED      |
+|       2 |   1002 | NVDA                | XNAS     | BUY  | MARKET    |  20.0000 |       NULL | 2026-11-09 10:02:40 | FILLED      |
+|       3 |   1006 | AAPL                | XNYS     | BUY  | LIMIT     |  20.0000 |     235.40 | 2026-11-09 11:20:05 | FILLED      |
+|       4 |   1004 | GOOGL               | XNAS     | BUY  | LIMIT     |  10.0000 |     260.90 | 2026-11-09 15:10:00 | OPEN        |
+|       5 |   1010 | NVDA270115C00200000 | XCBO     | BUY  | MARKET    |   5.0000 |       NULL | 2026-11-10 10:15:00 | FILLED      |
+|       6 |   1010 | JPM                 | XNYS     | BUY  | LIMIT     |  50.0000 |     299.85 | 2026-11-12 09:50:00 | PARTIAL     |
+|       7 |   1009 | TSLA                | XNAS     | SELL | STOP      |   5.0000 |     345.85 | 2026-11-10 12:00:00 | OPEN        |
+|       8 |   1003 | MSFT                | XNAS     | BUY  | MARKET    |   2.0000 |       NULL | 2026-11-10 10:30:00 | FILLED      |
+|       9 |   1006 | MSFT                | XNAS     | BUY  | LIMIT     |  10.0000 |     447.90 | 2026-11-11 09:35:00 | OPEN        |
+|      10 |   1001 | SPY                 | XNYS     | BUY  | MARKET    |   2.0000 |       NULL | 2026-11-11 11:11:11 | FILLED      |
+|      11 |   1005 | SPY                 | XNYS     | BUY  | LIMIT     |   5.0000 |     660.05 | 2026-11-12 10:00:00 | CANCELLED   |
+|      12 |   1002 | AAPL261218C00250000 | XCBO     | BUY  | LIMIT     |   2.0000 |       4.50 | 2026-11-12 10:45:00 | FILLED      |
+|      13 |   1007 | AAPL                | XNAS     | BUY  | MARKET    |   2.5000 |       NULL | 2026-11-12 13:30:00 | FILLED      |
+|      14 |   1011 | XOM                 | XNYS     | SELL | STOP      |  10.0000 |     116.92 | 2026-11-13 09:31:00 | FILLED      |
+|      15 |   1014 | AMZN                | XNAS     | BUY  | LIMIT     |  40.0000 |     239.65 | 2026-11-13 10:05:00 | FILLED      |
+|      16 |   1006 | TSLA261127P00380000 | XCBO     | BUY  | LIMIT     |   3.0000 |      13.15 | 2026-11-16 10:20:00 | FILLED      |
+|      17 |   1002 | TSLA                | XNAS     | SELL | LIMIT     |  10.0000 |     389.05 | 2026-11-16 13:00:00 | CANCELLED   |
+|      18 |   1012 | GOOGL               | XNAS     | BUY  | MARKET    |   3.0000 |       NULL | 2026-11-16 09:40:00 | FILLED      |
+|      19 |   1008 | KO                  | XNYS     | BUY  | LIMIT     |  20.0000 |      68.00 | 2026-11-17 11:00:00 | OPEN        |
+|      20 |   1004 | AMZN                | XNAS     | SELL | MARKET    |   5.0000 |       NULL | 2026-11-17 14:15:00 | FILLED      |
+|      21 |   1009 | AMZN                | XNYS     | BUY  | MARKET    |   2.0000 |       NULL | 2026-11-17 10:10:10 | FILLED      |
+|      22 |   1006 | NVDA                | XNAS     | BUY  | LIMIT     | 100.0000 |     191.20 | 2026-11-20 13:45:00 | PARTIAL     |
+|      23 |   1003 | QQQ                 | XNAS     | BUY  | MARKET    |   1.5000 |       NULL | 2026-11-18 12:00:00 | FILLED      |
+|      24 |   1010 | XLK                 | XNYS     | SELL | LIMIT     |   5.0000 |     294.00 | 2026-11-18 10:30:00 | FILLED      |
+|      25 |   1002 | MSFT                | XNAS     | BUY  | LIMIT     |   5.0000 |     471.15 | 2026-11-19 10:00:00 | OPEN        |
+|      26 |   1014 | SPY                 | XNYS     | BUY  | MARKET    |   3.0000 |       NULL | 2026-11-19 15:45:00 | FILLED      |
+|      27 |   1001 | KO                  | XNYS     | SELL | MARKET    |  10.0000 |       NULL | 2026-11-19 10:20:00 | FILLED      |
+|      28 |   1006 | TSLA                | XNAS     | SELL | MARKET    |   5.0000 |       NULL | 2026-11-20 09:33:00 | FILLED      |
+|      29 |   1007 | NVDA                | XNAS     | BUY  | MARKET    |   2.5000 |       NULL | 2026-11-20 14:50:00 | FILLED      |
+|      30 |   1012 | MSFT                | XNYS     | BUY  | LIMIT     |   1.0000 |     482.50 | 2026-11-20 10:05:00 | FILLED      |
+|      31 |   1005 | JPM                 | XNYS     | BUY  | MARKET    |   5.0000 |       NULL | 2026-11-20 11:15:00 | FILLED      |
+|      32 |   1002 | AAPL                | XNAS     | SELL | LIMIT     |  10.0000 |     257.20 | 2026-11-20 15:30:00 | OPEN        |
+|      33 |   1001 | AAPL                | XNAS     | BUY  | LIMIT     |   3.0000 |     243.40 | 2026-11-17 09:55:00 | FILLED      |
++---------+--------+---------------------+----------+------+-----------+----------+------------+---------------------+-------------+

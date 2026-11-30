@@ -1,0 +1,23 @@
++-----------+-------------+--------+
+| EtfTicker | StockTicker | Weight |
++-----------+-------------+--------+
+| QQQ       | AAPL        |  8.500 |
+| QQQ       | AMZN        |  5.500 |
+| QQQ       | GOOGL       |  5.000 |
+| QQQ       | MSFT        |  8.000 |
+| QQQ       | NVDA        |  9.000 |
+| QQQ       | TSLA        |  3.000 |
+| SPY       | AAPL        |  6.500 |
+| SPY       | AMZN        |  3.900 |
+| SPY       | GOOGL       |  4.000 |
+| SPY       | JNJ         |  0.900 |
+| SPY       | JPM         |  1.500 |
+| SPY       | KO          |  0.400 |
+| SPY       | MSFT        |  6.300 |
+| SPY       | NVDA        |  7.500 |
+| SPY       | TSLA        |  2.000 |
+| SPY       | XOM         |  0.800 |
+| XLK       | AAPL        | 13.000 |
+| XLK       | MSFT        | 12.500 |
+| XLK       | NVDA        | 14.000 |
++-----------+-------------+--------+
