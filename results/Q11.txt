@@ -1,0 +1,8 @@
++--------+-----------+----------+-----------+-----------------------+
+| CustID | FirstName | LastName | Referrals | Referred              |
++--------+-----------+----------+-----------+-----------------------+
+|      1 | Maya      | Patel    |         3 | Jordan, Elena, Marcus |
+|      2 | Jordan    | Reyes    |         2 | Aisha, Daniel         |
+|      3 | Elena     | Kowalski |         1 | Sofia                 |
+|      4 | Marcus    | Bennett  |         1 | Omar                  |
++--------+-----------+----------+-----------+-----------------------+

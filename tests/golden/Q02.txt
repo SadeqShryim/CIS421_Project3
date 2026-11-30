@@ -1,0 +1,10 @@
++---------+----------+----------------+----------------------+------+----------+---------+-------------------------+
+| OrderID | PlacedAt | Customer       | SecName              | Side | Qty      | Status  | RoutedTo                |
++---------+----------+----------------+----------------------+------+----------+---------+-------------------------+
+|      28 | 09:33:00 | Elena Kowalski | Tesla Inc.           | SELL |   5.0000 | FILLED  | Nasdaq Stock Market     |
+|      30 | 10:05:00 | Sofia Marino   | Microsoft Corp.      | BUY  |   1.0000 | FILLED  | New York Stock Exchange |
+|      31 | 11:15:00 | Jordan Reyes   | JPMorgan Chase & Co. | BUY  |   5.0000 | FILLED  | New York Stock Exchange |
+|      22 | 13:45:00 | Elena Kowalski | NVIDIA Corp.         | BUY  | 100.0000 | PARTIAL | Nasdaq Stock Market     |
+|      29 | 14:50:00 | Marcus Bennett | NVIDIA Corp.         | BUY  |   2.5000 | FILLED  | Nasdaq Stock Market     |
+|      32 | 15:30:00 | Maya Patel     | Apple Inc.           | SELL |  10.0000 | OPEN    | Nasdaq Stock Market     |
++---------+----------+----------------+----------------------+------+----------+---------+-------------------------+
