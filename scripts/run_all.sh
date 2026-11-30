@@ -107,6 +107,23 @@ if [[ -s sql/03_data.sql ]]; then
     SELECT 'daily_price', COUNT(*) FROM daily_price UNION ALL
     SELECT 'trade_order', COUNT(*) FROM trade_order UNION ALL
     SELECT 'fill', COUNT(*) FROM fill;"
+  # Snapshot of every base table right after loading (sample instance for
+  # the report), ordered by primary key so the files are deterministic.
+  mkdir -p "$RESULTS/instance"
+  rm -f "$RESULTS"/instance/*.txt
+  mysql_root -N brokerage -e "
+    SELECT t.TABLE_NAME,
+           GROUP_CONCAT(k.COLUMN_NAME ORDER BY k.ORDINAL_POSITION SEPARATOR ',')
+    FROM information_schema.TABLES t
+    JOIN information_schema.KEY_COLUMN_USAGE k
+      ON k.TABLE_SCHEMA = t.TABLE_SCHEMA AND k.TABLE_NAME = t.TABLE_NAME
+     AND k.CONSTRAINT_NAME = 'PRIMARY'
+    WHERE t.TABLE_SCHEMA = 'brokerage' AND t.TABLE_TYPE = 'BASE TABLE'
+    GROUP BY t.TABLE_NAME ORDER BY t.TABLE_NAME;" |
+  while read -r tbl pk; do
+    mysql_root -t brokerage -e "SELECT * FROM \`$tbl\` ORDER BY $pk;" < /dev/null > "$RESULTS/instance/$tbl.txt"
+  done
+  echo "Instance snapshot: $(ls "$RESULTS"/instance | wc -l) tables -> $RESULTS/instance/"
 else
   echo "(sql/03_data.sql missing or empty: skipped)"
 fi
@@ -141,10 +158,16 @@ header_field() {  # $1 = section file, $2 = key
 # ---------------------------------------------------------------------
 if [[ -s sql/04_queries.sql ]]; then
   step "Running sql/04_queries.sql -> $RESULTS/QNN.txt"
-  rm -f "$RESULTS"/Q*.txt
+  rm -f "$RESULTS"/Q*.txt "$RESULTS"/verbose/Q*.txt
+  mkdir -p "$RESULTS/verbose"
   for id in $(split_sections sql/04_queries.sql queries); do
     cat "$RAW/queries.preamble.sql" "$RAW/$id.sql" > "$RAW/$id.run.sql"
-    if mysql_root -t < "$RAW/$id.run.sql" > "$RESULTS/$id.txt" 2> "$RAW/$id.err"; then
+    # One execution, two views of it:
+    #   results/verbose/QNN.txt : every statement echoed with its output,
+    #                             row counts and "Empty set" (used by the report)
+    #   results/QNN.txt         : result tables only (compared with golden files)
+    if mysql_root -t -vv < "$RAW/$id.run.sql" 2> "$RAW/$id.err" | grep -v '^Bye$' > "$RESULTS/verbose/$id.txt"        && [[ ! -s "$RAW/$id.err" ]]; then
+      grep -E '^[+|]' "$RESULTS/verbose/$id.txt" > "$RESULTS/$id.txt" || true
       rows=$(grep -c '^| ' "$RESULTS/$id.txt" || true)
       printf '  %-4s ok    (%s table lines)\n' "$id" "$rows"
     else
